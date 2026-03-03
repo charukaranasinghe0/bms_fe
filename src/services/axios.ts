@@ -1,7 +1,13 @@
-import axios, { type AxiosError } from "axios";
+import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
 const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api";
+  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api";
+
+let accessToken: string | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -9,6 +15,17 @@ export const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
+  withCredentials: true,
+});
+
+api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (accessToken) {
+    config.headers = {
+      ...config.headers,
+      Authorization: `Bearer ${accessToken}`,
+    };
+  }
+  return config;
 });
 
 /** Use in catch: error.response?.status (404, 401, etc.) and error.response?.data?.message */
@@ -39,14 +56,45 @@ function getErrorMessage(error: AxiosError<ApiErrorPayload>): string {
   return error.message || "An unexpected error occurred.";
 }
 
+let isRefreshing = false;
+let refreshPromise: Promise<string | null> | null = null;
+
+async function refreshAccessToken(): Promise<string | null> {
+  if (isRefreshing && refreshPromise) {
+    return refreshPromise;
+  }
+
+  isRefreshing = true;
+  refreshPromise = api
+    .post<{ accessToken: string }>("/auth/refresh")
+    .then((res) => {
+      const newToken = res.data.accessToken;
+      setAccessToken(newToken);
+      return newToken;
+    })
+    .catch(() => {
+      setAccessToken(null);
+      return null;
+    })
+    .finally(() => {
+      isRefreshing = false;
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error: AxiosError<ApiErrorPayload>) => {
+  async (error: AxiosError<ApiErrorPayload>) => {
     if (!axios.isAxiosError(error)) {
       return Promise.reject(error);
     }
 
     const status = error.response?.status;
+    const originalRequest = error.config as (InternalAxiosRequestConfig & {
+      _retry?: boolean;
+    }) | undefined;
     const message = getErrorMessage(error);
 
     // Centralized handling: you can toast, log, or redirect here
@@ -72,6 +120,19 @@ api.interceptors.response.use(
         window.dispatchEvent(
           new CustomEvent("api-error", { detail: { status, message } })
         );
+      }
+    }
+
+    if (status === 401 && originalRequest && !originalRequest._retry) {
+      originalRequest._retry = true;
+      const newToken = await refreshAccessToken();
+
+      if (newToken) {
+        originalRequest.headers = {
+          ...originalRequest.headers,
+          Authorization: `Bearer ${newToken}`,
+        };
+        return api(originalRequest);
       }
     }
 
