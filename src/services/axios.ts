@@ -66,7 +66,7 @@ async function refreshAccessToken(): Promise<string | null> {
 
   isRefreshing = true;
   refreshPromise = api
-    .post<{ accessToken: string }>("/auth/refresh")
+    .post<{ accessToken: string }>("/auth/refresh", {}, { timeout: 3000 })
     .then((res) => {
       const newToken = res.data.accessToken;
       setAccessToken(newToken);
@@ -74,6 +74,9 @@ async function refreshAccessToken(): Promise<string | null> {
     })
     .catch(() => {
       setAccessToken(null);
+      if (typeof window !== "undefined") {
+        window.location.href = "/auth";
+      }
       return null;
     })
     .finally(() => {

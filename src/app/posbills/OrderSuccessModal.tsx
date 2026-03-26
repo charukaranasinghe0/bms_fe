@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { posApi } from "@/services/pos";
 import type { Order } from "@/types/pos";
 
@@ -24,10 +24,17 @@ export function OrderSuccessModal({
     return () => window.removeEventListener("keydown", handler);
   }, [onClose]);
 
-  const handleDownloadBill = () => {
-    const url = posApi.downloadBill(order.id);
-    // Open in new tab — browser will trigger download due to Content-Disposition header
-    window.open(url, "_blank");
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownloadBill = async () => {
+    setDownloading(true);
+    try {
+      await posApi.downloadBill(order.id);
+    } catch {
+      alert("Failed to download bill. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const shortId = order.id.slice(0, 8).toUpperCase();
@@ -115,12 +122,20 @@ export function OrderSuccessModal({
         <div className="flex gap-3 border-t border-zinc-100 px-6 py-4">
           <button
             onClick={handleDownloadBill}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-100 transition-colors"
+            disabled={downloading}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 py-2.5 text-sm font-semibold text-amber-700 hover:bg-amber-100 transition-colors disabled:opacity-50"
           >
-            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
-            </svg>
-            Download Bill
+            {downloading ? (
+              <svg className="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+              </svg>
+            ) : (
+              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+              </svg>
+            )}
+            {downloading ? "Downloading..." : "Download Bill"}
           </button>
           <button
             onClick={onClose}

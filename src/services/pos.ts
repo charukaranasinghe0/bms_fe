@@ -35,7 +35,15 @@ export const posApi = {
     return res.data.data;
   },
 
-  downloadBill: (orderId: string) => {
-    return `${api.defaults.baseURL}/pos/orders/${orderId}/bill`;
+  downloadBill: async (orderId: string): Promise<void> => {
+    const res = await api.get(`/pos/orders/${orderId}/bill`, {
+      responseType: "blob",
+    });
+    const url = URL.createObjectURL(new Blob([res.data as BlobPart], { type: "application/pdf" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `receipt-${orderId.slice(0, 8)}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
   },
 };
