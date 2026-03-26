@@ -9,7 +9,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/", label: "Home" },
       { href: "/dashboard", label: "Dashboard" },
-      { href: "/posbills", label: "POS Bills" },
+      { href: "/posbills", label: "🧾 POS / Bills" },
     ],
   },
   {
