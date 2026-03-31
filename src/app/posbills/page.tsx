@@ -9,7 +9,7 @@ import { CustomerPanel } from "@/components/pos/CustomerPanel";
 import { ProductCard } from "@/components/pos/ProductCard";
 import { CartPanel } from "@/components/pos/CartPanel";
 import { Spinner } from "@/components/ui/Spinner";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/badge";
 import { OrderSuccessModal } from "./OrderSuccessModal";
 
 export default function PosBillsPage() {
@@ -139,7 +139,7 @@ export default function PosBillsPage() {
               placeholder="Search products..."
               className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
             />
-            <Badge color="zinc">{filteredProducts.length} items</Badge>
+            <Badge variant="outline">{filteredProducts.length} items</Badge>
           </div>
 
           <div className="flex-1 overflow-y-auto">

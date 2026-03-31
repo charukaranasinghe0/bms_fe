@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { CartItem, Chef, Product } from "@/types/pos";
-import { Badge } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/badge";
 import { fmt } from "@/utils/format";
 
 interface Props {
@@ -37,7 +37,7 @@ export function ProductCard({ product, chefs, cartItem, onAdd }: Props) {
         <p className="text-sm font-semibold leading-tight text-zinc-900">
           {product.name}
         </p>
-        <Badge color={product.availability ? "green" : "red"}>
+        <Badge variant={product.availability ? "default" : "destructive"}>
           {product.availability ? "Available" : "Unavailable"}
         </Badge>
       </div>
