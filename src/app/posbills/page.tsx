@@ -8,6 +8,7 @@ import type { CartItem, Chef, Customer, Order, Product } from "@/types/pos";
 import { CustomerPanel } from "@/components/pos/CustomerPanel";
 import { ProductCard } from "@/components/pos/ProductCard";
 import { CartPanel } from "@/components/pos/CartPanel";
+import { ChefOrdersPanel } from "@/components/pos/ChefOrdersPanel";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/badge";
 import { OrderSuccessModal } from "./OrderSuccessModal";
@@ -84,6 +85,8 @@ export default function PosBillsPage() {
       setCompletedOrder(order);
       setCart([]);
       setDiscount(0);
+      // Refresh chefs — assigned chefs are now BUSY and should disappear from list
+      posApi.getChefs().then((c) => setChefs(c ?? [])).catch(() => {});
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
@@ -97,8 +100,8 @@ export default function PosBillsPage() {
   const filteredProducts = products.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase())
   );
-  const availableProducts = filteredProducts.filter((p) => p.availability);
-  const unavailableProducts = filteredProducts.filter((p) => !p.availability);
+  const availableProducts = filteredProducts.filter((p) => p.isAvailable);
+  const unavailableProducts = filteredProducts.filter((p) => !p.isAvailable);
 
   return (
     <div className="flex h-screen flex-col bg-zinc-50">
@@ -123,6 +126,9 @@ export default function PosBillsPage() {
             onCustomerFound={setCustomer}
             onClear={() => setCustomer(null)}
           />
+
+          {/* Kitchen queue — shows pending chef orders, auto-polls */}
+          <ChefOrdersPanel onChefAvailable={() => posApi.getChefs().then((c) => setChefs(c ?? [])).catch(() => {})} />
 
           {error && (
             <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">

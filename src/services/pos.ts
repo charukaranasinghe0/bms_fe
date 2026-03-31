@@ -46,4 +46,24 @@ export const posApi = {
     a.click();
     URL.revokeObjectURL(url);
   },
+
+  getPendingChefOrders: async () => {
+    const res = await api.get<ApiResponse<import("@/types/pos").ChefOrderPending[]>>("/pos/chef-orders/pending");
+    return res.data.data ?? [];
+  },
+
+  getReadyChefOrders: async () => {
+    const res = await api.get<ApiResponse<import("@/types/pos").ChefOrderPending[]>>("/pos/chef-orders/ready");
+    return res.data.data ?? [];
+  },
+
+  completeChefOrder: async (chefOrderId: string) => {
+    const res = await api.patch<ApiResponse<unknown>>(`/pos/chef-orders/${chefOrderId}/complete`);
+    return res.data;
+  },
+
+  markChefOrderCooked: async (chefOrderId: string) => {
+    const res = await api.patch<ApiResponse<unknown>>(`/pos/chef-orders/${chefOrderId}/cooked`);
+    return res.data;
+  },
 };

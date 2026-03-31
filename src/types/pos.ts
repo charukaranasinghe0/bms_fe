@@ -10,7 +10,10 @@ export interface Product {
   id: string;
   name: string;
   price: number;
-  availability: boolean;
+  isAvailable: boolean;
+  imageUrl?: string | null;
+  requiresCooking?: boolean;
+  cookCategory?: string | null;
   canAssignToChef?: boolean;
 }
 
@@ -48,6 +51,20 @@ export interface Order {
   createdAt: string;
   items: OrderItem[];
   customer: { id: string; name: string; phone: string };
+}
+
+export interface ChefOrderPending {
+  id: string;
+  status: 'PENDING' | 'IN_PROGRESS' | 'DONE';
+  cookCategory: string;
+  createdAt: string;
+  product: { name: string; cookCategory: string | null };
+  order: {
+    id: string;
+    createdAt: string;
+    customer: { name: string; phone: string };
+  };
+  orderItem: { quantity: number };
 }
 
 export type PaymentMethod = "CASH" | "CARD";
