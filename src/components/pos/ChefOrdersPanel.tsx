@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { posApi } from "@/services/pos";
 import type { ChefOrderPending } from "@/types/pos";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 
 const POLL_INTERVAL = 15000;
@@ -36,7 +38,6 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
     return () => clearInterval(interval);
   }, [fetchAll]);
 
-  // Cashier acknowledges a ready item → chef becomes AVAILABLE
   const handleAcknowledge = async (id: string) => {
     setAcknowledging(id);
     try {
@@ -54,87 +55,95 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
   if (totalCount === 0 && !loading) return null;
 
   return (
-    <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-amber-800">Kitchen Queue</span>
-          {totalCount > 0 && (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
-              {totalCount}
-            </span>
-          )}
+    <Card className="border-amber-200 bg-amber-50">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-sm text-amber-800">
+            Kitchen Queue
+            {totalCount > 0 && (
+              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
+                {totalCount}
+              </span>
+            )}
+          </CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={fetchAll}
+            disabled={loading}
+            className="h-7 text-xs text-amber-600 hover:text-amber-800"
+          >
+            {loading ? <Spinner className="h-3 w-3" /> : "↻ Refresh"}
+          </Button>
         </div>
-        <button
-          onClick={fetchAll}
-          disabled={loading}
-          className="text-xs text-amber-600 hover:text-amber-800 disabled:opacity-50"
-        >
-          {loading ? <Spinner className="h-3 w-3" /> : "↻"}
-        </button>
-      </div>
+      </CardHeader>
 
-      {/* Ready items — needs cashier action */}
-      {ready.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
-            ✓ Ready to collect ({ready.length})
-          </p>
-          {ready.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-green-300 bg-green-50 px-3 py-2"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-green-900">
-                  {item.product.name}{" "}
-                  <span className="font-normal text-green-700">×{item.orderItem.quantity}</span>
-                </p>
-                <p className="text-xs text-green-700">
-                  {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
-                </p>
-              </div>
-              <button
-                onClick={() => handleAcknowledge(item.id)}
-                disabled={acknowledging === item.id}
-                className="flex items-center gap-1 rounded-lg bg-green-600 px-3 py-1 text-xs font-semibold text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+      <CardContent className="space-y-3 pt-0">
+        {/* Ready — cashier action needed */}
+        {ready.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
+              ✓ Ready to collect ({ready.length})
+            </p>
+            {ready.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-green-300 bg-white px-3 py-2"
               >
-                {acknowledging === item.id ? <Spinner className="h-3 w-3" /> : "✓ Done"}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Cooking items — chef is working */}
-      {cooking.length > 0 && (
-        <div className="space-y-1.5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
-            🍳 Being cooked ({cooking.length})
-          </p>
-          {cooking.map((item) => (
-            <div
-              key={item.id}
-              className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-zinc-900">
-                  {item.product.name}{" "}
-                  <span className="text-zinc-400">×{item.orderItem.quantity}</span>
-                </p>
-                <p className="text-xs text-zinc-500">
-                  {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
-                </p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-green-900">
+                    {item.product.name}{" "}
+                    <span className="font-normal text-green-700">×{item.orderItem.quantity}</span>
+                  </p>
+                  <p className="text-xs text-green-700">
+                    {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
+                  </p>
+                </div>
+                <Button
+                  size="sm"
+                  onClick={() => handleAcknowledge(item.id)}
+                  disabled={acknowledging === item.id}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  {acknowledging === item.id ? (
+                    <Spinner className="h-3 w-3" />
+                  ) : "✓ Done"}
+                </Button>
               </div>
-              <Badge variant="secondary">Cooking</Badge>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
 
-      <p className="text-center text-xs text-amber-600">
-        Refreshes every 15s
-      </p>
-    </div>
+        {/* Cooking — chef is working */}
+        {cooking.length > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+              🍳 Being cooked ({cooking.length})
+            </p>
+            {cooking.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {item.product.name}{" "}
+                    <span className="text-muted-foreground">×{item.orderItem.quantity}</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
+                  </p>
+                </div>
+                <Badge variant="secondary">Cooking</Badge>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <p className="text-center text-xs text-amber-600">
+          Auto-refreshes every 15s
+        </p>
+      </CardContent>
+    </Card>
   );
 }

@@ -11,6 +11,7 @@ import { CartPanel } from "@/components/pos/CartPanel";
 import { ChefOrdersPanel } from "@/components/pos/ChefOrdersPanel";
 import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { OrderSuccessModal } from "./OrderSuccessModal";
 
 export default function PosBillsPage() {
@@ -138,12 +139,12 @@ export default function PosBillsPage() {
           )}
 
           <div className="flex items-center gap-3">
-            <input
+            <Input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products..."
-              className="flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+              className="flex-1"
             />
             <Badge variant="outline">{filteredProducts.length} items</Badge>
           </div>

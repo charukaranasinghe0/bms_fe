@@ -4,6 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { posApi } from "@/services/pos";
 import type { Customer } from "@/types/pos";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 
 interface Props {
@@ -39,68 +42,64 @@ export function CustomerPanel({ customer, onCustomerFound, onClear }: Props) {
   };
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-500">
-        Customer
-      </h2>
-
-      {customer ? (
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="font-semibold text-zinc-900">{customer.name}</p>
-            <p className="text-sm text-zinc-500">{customer.phone}</p>
-            {customer.email && (
-              <p className="text-xs text-zinc-400">{customer.email}</p>
-            )}
-          </div>
-          <button
-            onClick={onClear}
-            className="rounded-lg border border-zinc-200 px-2 py-1 text-xs text-zinc-500 hover:bg-zinc-50"
-          >
-            Change
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          <div className="flex gap-2">
-            <input
-              type="tel"
-              value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                setNotFound(false);
-              }}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder="Phone number..."
-              className="flex-1 rounded-lg border border-zinc-200 px-3 py-2 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
-            />
-            <button
-              onClick={handleSearch}
-              disabled={loading || !phone.trim()}
-              className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-sm font-medium text-white hover:bg-amber-600 disabled:opacity-50"
-            >
-              {loading ? <Spinner className="h-4 w-4" /> : "Search"}
-            </button>
-          </div>
-
-          {notFound && (
-            <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-              <p className="text-xs text-amber-700">
-                No customer found for{" "}
-                <span className="font-semibold">{phone}</span>
-              </p>
-              <Link
-                href={`/customers?phone=${encodeURIComponent(phone.trim())}`}
-                className="ml-2 flex-shrink-0 rounded-lg bg-amber-500 px-3 py-1 text-xs font-semibold text-white hover:bg-amber-600 transition-colors"
-              >
-                + Register
-              </Link>
+    <Card>
+      <CardHeader className="pb-3">
+        <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">
+          Customer
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {customer ? (
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="font-semibold text-foreground">{customer.name}</p>
+              <p className="text-sm text-muted-foreground">{customer.phone}</p>
+              {customer.email && (
+                <p className="text-xs text-muted-foreground">{customer.email}</p>
+              )}
             </div>
-          )}
+            <Button variant="outline" size="sm" onClick={onClear}>
+              Change
+            </Button>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <Input
+                type="tel"
+                value={phone}
+                onChange={(e) => { setPhone(e.target.value); setNotFound(false); }}
+                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                placeholder="Phone number..."
+                className="flex-1"
+              />
+              <Button
+                onClick={handleSearch}
+                disabled={loading || !phone.trim()}
+                className="bg-amber-500 hover:bg-amber-600 text-white"
+              >
+                {loading ? <Spinner className="h-4 w-4" /> : "Search"}
+              </Button>
+            </div>
 
-          {error && <p className="text-xs text-red-500">{error}</p>}
-        </div>
-      )}
-    </div>
+            {notFound && (
+              <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                <p className="text-xs text-amber-700">
+                  No customer found for{" "}
+                  <span className="font-semibold">{phone}</span>
+                </p>
+                <Link href={`/customers?phone=${encodeURIComponent(phone.trim())}`}>
+                  <Button size="sm" className="ml-2 bg-amber-500 hover:bg-amber-600 text-white text-xs">
+                    + Register
+                  </Button>
+                </Link>
+              </div>
+            )}
+
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

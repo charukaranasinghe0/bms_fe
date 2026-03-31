@@ -9,6 +9,7 @@ import type { Order } from "@/types/pos";
 import { DataTable } from "@/components/ui/DataTable";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/Spinner";
+import { Card, CardContent } from "@/components/ui/card";
 import { fmt } from "@/utils/format";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -156,11 +157,13 @@ function StatsCards({ orders }: { orders: Order[] }) {
         { label: "Cash Orders", value: cash, sub: "payments" },
         { label: "Card Orders", value: card, sub: "payments" },
       ].map((s) => (
-        <div key={s.label} className="rounded-xl border border-border bg-card p-4">
-          <p className="text-xs text-muted-foreground">{s.label}</p>
-          <p className="mt-1 text-2xl font-bold text-foreground">{s.value}</p>
-          <p className="text-xs text-muted-foreground">{s.sub}</p>
-        </div>
+        <Card key={s.label}>
+          <CardContent className="pt-4">
+            <p className="text-xs text-muted-foreground">{s.label}</p>
+            <p className="mt-1 text-2xl font-bold">{s.value}</p>
+            <p className="text-xs text-muted-foreground">{s.sub}</p>
+          </CardContent>
+        </Card>
       ))}
     </div>
   );

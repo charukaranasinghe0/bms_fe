@@ -20,10 +20,7 @@ export const api = axios.create({
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   if (accessToken) {
-    config.headers = {
-      ...config.headers,
-      Authorization: `Bearer ${accessToken}`,
-    };
+    config.headers.set("Authorization", `Bearer ${accessToken}`);
   }
   return config;
 });
@@ -131,10 +128,7 @@ api.interceptors.response.use(
       const newToken = await refreshAccessToken();
 
       if (newToken) {
-        originalRequest.headers = {
-          ...originalRequest.headers,
-          Authorization: `Bearer ${newToken}`,
-        };
+        originalRequest.headers.set("Authorization", `Bearer ${newToken}`);
         return api(originalRequest);
       }
     }
