@@ -69,9 +69,7 @@ export default function SettingsPage() {
             <div>
               <p className="font-semibold text-lg">{user.name}</p>
               {user.email && <p className="text-sm text-muted-foreground">{user.email}</p>}
-              <Badge variant="outline" className="mt-1">
-                {(user as { role?: string }).role ?? "USER"}
-              </Badge>
+              <Badge variant="outline">{user.role ?? "USER"}</Badge>
             </div>
           </div>
         </CardContent>

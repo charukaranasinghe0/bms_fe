@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { SideNav } from "@/components/SideNav";
 import { Toaster } from "@/components/ui/sonner";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -33,7 +34,9 @@ export default function RootLayout({
         <Providers>
           <div className="flex min-h-screen">
             <SideNav />
-            <main className="flex-1 overflow-auto">{children}</main>
+            <main className="flex-1 overflow-auto">
+              <ErrorBoundary>{children}</ErrorBoundary>
+            </main>
           </div>
           <Toaster richColors position="top-right" />
         </Providers>

@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const authUser: User = {
       id: userData.id,
       name: userData.username,
+      role: userData.role as User["role"],
       email: undefined,
       profilePic: null,
     };

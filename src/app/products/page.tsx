@@ -96,7 +96,7 @@ export default function ProductsPage() {
   const [modalProduct, setModalProduct] = useState<Product | undefined>();
   const [showModal, setShowModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null);
-  const isAdmin = (user as { role?: string } | null)?.role === "ADMIN";
+  const isAdmin = user?.role === "ADMIN";
 
   const load = async () => {
     try {
