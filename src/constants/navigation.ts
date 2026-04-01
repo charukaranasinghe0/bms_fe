@@ -7,7 +7,6 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     title: "Main",
     items: [
-      { href: "/", label: "Home" },
       { href: "/dashboard", label: "Dashboard" },
       { href: "/posbills", label: "🧾 POS / Bills" },
     ],
@@ -28,10 +27,9 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: "System",
+    title: "Account",
     items: [
       { href: "/settings", label: "Settings" },
-      { href: "/auth", label: "Auth" },
     ],
   },
 ];
