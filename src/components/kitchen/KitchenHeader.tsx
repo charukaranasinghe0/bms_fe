@@ -8,9 +8,10 @@ interface Props {
   lastUpdated: Date | null;
   onRefresh: () => void;
   loading: boolean;
+  connected?: boolean;
 }
 
-export function KitchenHeader({ stats, lastUpdated, onRefresh, loading }: Props) {
+export function KitchenHeader({ stats, lastUpdated, onRefresh, loading, connected }: Props) {
   const [time, setTime] = useState(new Date());
 
   useEffect(() => {

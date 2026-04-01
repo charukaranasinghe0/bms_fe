@@ -2,11 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { kitchenApi, type KitchenOrder, type KitchenStats, type KitchenChef } from "@/services/kitchen";
+import { useKitchenSocket } from "@/hooks/useKitchenSocket";
 import { KitchenHeader } from "@/components/kitchen/KitchenHeader";
 import { KitchenColumn } from "@/components/kitchen/KitchenColumn";
 import { KitchenChefRoster } from "@/components/kitchen/KitchenChefRoster";
-
-const POLL_INTERVAL = 10000;
 
 export default function KitchenPage() {
   const [orders, setOrders] = useState<KitchenOrder[]>([]);
@@ -16,7 +15,9 @@ export default function KitchenPage() {
   const [chefsLoading, setChefsLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [connected, setConnected] = useState(false);
 
+  // Initial data load
   const fetchAll = useCallback(async () => {
     try {
       setLoading(true);
@@ -31,7 +32,7 @@ export default function KitchenPage() {
       setChefs(chefsData);
       setLastUpdated(new Date());
     } catch {
-      setError("Failed to connect to kitchen server. Retrying...");
+      setError("Failed to connect to kitchen server.");
     } finally {
       setLoading(false);
       setChefsLoading(false);
@@ -40,40 +41,73 @@ export default function KitchenPage() {
 
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, POLL_INTERVAL);
-    return () => clearInterval(interval);
   }, [fetchAll]);
+
+  // WebSocket — real-time updates
+  useKitchenSocket({
+    onNewOrder: (order) => {
+      setConnected(true);
+      setOrders((prev) => {
+        // Avoid duplicates
+        if (prev.find((o) => o.id === order.id)) return prev;
+        return [...prev, order];
+      });
+      setStats((prev) => prev ? { ...prev, pending: prev.pending + 1, total: prev.total + 1 } : prev);
+      setLastUpdated(new Date());
+    },
+
+    onOrderUpdated: (order) => {
+      setConnected(true);
+      setOrders((prev) =>
+        prev.map((o) => o.id === order.id ? { ...o, ...order } : o)
+      );
+      // Update stats based on status transition
+      setStats((prev) => {
+        if (!prev) return prev;
+        if (order.status === "IN_PROGRESS") {
+          return { ...prev, pending: Math.max(0, prev.pending - 1), inProgress: prev.inProgress + 1 };
+        }
+        if (order.status === "DONE") {
+          return { ...prev, inProgress: Math.max(0, prev.inProgress - 1), done: prev.done + 1 };
+        }
+        return prev;
+      });
+      setLastUpdated(new Date());
+    },
+
+    onOrderRemoved: ({ id }) => {
+      setConnected(true);
+      setOrders((prev) => prev.filter((o) => o.id !== id));
+      setStats((prev) => prev ? { ...prev, done: Math.max(0, prev.done - 1), total: Math.max(0, prev.total - 1) } : prev);
+      setLastUpdated(new Date());
+    },
+
+    onChefUpdated: (chef) => {
+      setConnected(true);
+      setChefs((prev) =>
+        prev.map((c) => c.id === chef.id ? { ...c, status: chef.status } : c)
+      );
+      setLastUpdated(new Date());
+    },
+  });
 
   const handleAccept = async (id: string) => {
     await kitchenApi.acceptOrder(id);
+    // Optimistic update — WS will confirm
     setOrders((prev) =>
-      prev.map((o) => o.id === id
-        ? { ...o, status: "IN_PROGRESS" as const, acceptedAt: new Date().toISOString() }
-        : o
-      )
-    );
-    setStats((prev) => prev
-      ? { ...prev, pending: Math.max(0, prev.pending - 1), inProgress: prev.inProgress + 1 }
-      : prev
+      prev.map((o) => o.id === id ? { ...o, status: "IN_PROGRESS" as const, acceptedAt: new Date().toISOString() } : o)
     );
   };
 
   const handleDone = async (id: string) => {
     await kitchenApi.markDone(id);
+    // Optimistic update — WS will confirm
     setOrders((prev) =>
-      prev.map((o) => o.id === id
-        ? { ...o, status: "DONE" as const, completedAt: new Date().toISOString() }
-        : o
-      )
+      prev.map((o) => o.id === id ? { ...o, status: "DONE" as const, completedAt: new Date().toISOString() } : o)
     );
-    setStats((prev) => prev
-      ? { ...prev, inProgress: Math.max(0, prev.inProgress - 1), done: prev.done + 1 }
-      : prev
-    );
-    // Remove from active after 3s — it moves to POS notification
+    // Remove after 3s — cashier will acknowledge on POS
     setTimeout(() => {
       setOrders((prev) => prev.filter((o) => o.id !== id));
-      setStats((prev) => prev ? { ...prev, done: Math.max(0, prev.done - 1) } : prev);
     }, 3000);
   };
 
@@ -88,9 +122,9 @@ export default function KitchenPage() {
         lastUpdated={lastUpdated}
         onRefresh={fetchAll}
         loading={loading}
+        connected={connected}
       />
 
-      {/* Error banner */}
       {error && (
         <div className="bg-red-50 border-b border-red-200 px-6 py-2 text-sm text-red-600 text-center">
           {error}
@@ -98,10 +132,8 @@ export default function KitchenPage() {
       )}
 
       <div className="flex flex-1 overflow-hidden">
-        {/* Chef roster sidebar */}
         <KitchenChefRoster chefs={chefs} loading={chefsLoading} />
 
-        {/* Main content */}
         {loading && orders.length === 0 ? (
           <div className="flex flex-1 items-center justify-center">
             <div className="flex flex-col items-center gap-4">
@@ -112,49 +144,33 @@ export default function KitchenPage() {
         ) : (
           <div className="flex flex-1 gap-4 overflow-hidden p-4">
             <div className="flex-1 flex flex-col min-h-0">
-              <KitchenColumn
-                title="New Orders"
-                status="PENDING"
-                orders={pending}
-                onAccept={handleAccept}
-                onDone={handleDone}
-                accentClass="bg-blue-500"
-                emptyMessage="No new orders"
-              />
+              <KitchenColumn title="New Orders" status="PENDING" orders={pending}
+                onAccept={handleAccept} onDone={handleDone}
+                accentClass="bg-blue-500" emptyMessage="No new orders" />
             </div>
             <div className="flex-1 flex flex-col min-h-0">
-              <KitchenColumn
-                title="Cooking"
-                status="IN_PROGRESS"
-                orders={inProgress}
-                onAccept={handleAccept}
-                onDone={handleDone}
-                accentClass="bg-amber-500"
-                emptyMessage="Nothing cooking"
-              />
+              <KitchenColumn title="Cooking" status="IN_PROGRESS" orders={inProgress}
+                onAccept={handleAccept} onDone={handleDone}
+                accentClass="bg-amber-500" emptyMessage="Nothing cooking" />
             </div>
             <div className="flex-1 flex flex-col min-h-0">
-              <KitchenColumn
-                title="Ready for Collection"
-                status="DONE"
-                orders={done}
-                onAccept={handleAccept}
-                onDone={handleDone}
-                accentClass="bg-green-600"
-                emptyMessage="No ready items"
-              />
+              <KitchenColumn title="Ready for Collection" status="DONE" orders={done}
+                onAccept={handleAccept} onDone={handleDone}
+                accentClass="bg-green-600" emptyMessage="No ready items" />
             </div>
           </div>
         )}
       </div>
 
-      {/* Footer */}
       <div className="border-t border-zinc-200 bg-white px-6 py-2 flex items-center justify-between">
-        <p className="text-xs text-zinc-400">Auto-refreshes every 10 seconds · No login required</p>
+        <div className="flex items-center gap-2">
+          <div className={`h-2 w-2 rounded-full ${connected ? "bg-green-500 animate-pulse" : "bg-zinc-300"}`} />
+          <p className="text-xs text-zinc-400">
+            {connected ? "Live — real-time updates via WebSocket" : "Connecting..."}
+          </p>
+        </div>
         <p className="text-xs text-zinc-400">
-          {orders.length === 0 && !loading
-            ? "✓ All caught up"
-            : `${orders.length} active order${orders.length !== 1 ? "s" : ""}`}
+          {orders.length === 0 && !loading ? "✓ All caught up" : `${orders.length} active order${orders.length !== 1 ? "s" : ""}`}
         </p>
       </div>
     </div>

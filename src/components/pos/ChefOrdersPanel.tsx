@@ -2,14 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { posApi } from "@/services/pos";
+import { useKitchenSocket } from "@/hooks/useKitchenSocket";
 import type { ChefOrderPending } from "@/types/pos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 import { toast } from "sonner";
-
-const POLL_INTERVAL = 15000;
 
 export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => void }) {
   const [cooking, setCooking] = useState<ChefOrderPending[]>([]);
@@ -33,11 +32,35 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
     }
   }, []);
 
+  // Initial load
   useEffect(() => {
     fetchAll();
-    const interval = setInterval(fetchAll, POLL_INTERVAL);
-    return () => clearInterval(interval);
   }, [fetchAll]);
+
+  // WebSocket — real-time updates from kitchen
+  useKitchenSocket({
+    onNewOrder: () => {
+      // New order placed — refresh cooking list
+      fetchAll();
+    },
+    onOrderUpdated: (order) => {
+      if (order.status === "DONE") {
+        // Chef marked done — move to ready
+        fetchAll();
+      } else if (order.status === "IN_PROGRESS") {
+        // Chef accepted — update cooking list
+        fetchAll();
+      }
+    },
+    onOrderRemoved: () => {
+      // Acknowledged — refresh both lists
+      fetchAll();
+    },
+    onChefUpdated: () => {
+      // Chef status changed — trigger parent refresh
+      onChefAvailable?.();
+    },
+  });
 
   const handleAcknowledge = async (id: string) => {
     setAcknowledging(id);
@@ -67,69 +90,49 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
               </span>
             )}
           </CardTitle>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={fetchAll}
-            disabled={loading}
-            className="h-7 text-xs text-amber-600 hover:text-amber-800"
-          >
-            {loading ? <Spinner className="h-3 w-3" /> : "↻ Refresh"}
+          <Button variant="ghost" size="sm" onClick={fetchAll} disabled={loading}
+            className="h-7 text-xs text-amber-600 hover:text-amber-800">
+            {loading ? <Spinner className="h-3 w-3" /> : "↻"}
           </Button>
         </div>
       </CardHeader>
 
       <CardContent className="space-y-3 pt-0">
-        {/* Ready — cashier action needed */}
         {ready.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
               ✓ Ready to collect ({ready.length})
             </p>
             {ready.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-green-300 bg-white px-3 py-2"
-              >
+              <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-green-300 bg-white px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold text-green-900">
-                    {item.product.name}{" "}
-                    <span className="font-normal text-green-700">×{item.orderItem.quantity}</span>
+                    {item.product.name} <span className="font-normal text-green-700">×{item.orderItem.quantity}</span>
                   </p>
                   <p className="text-xs text-green-700">
                     {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
                   </p>
                 </div>
-                <Button
-                  size="sm"
-                  onClick={() => handleAcknowledge(item.id)}
+                <Button size="sm" onClick={() => handleAcknowledge(item.id)}
                   disabled={acknowledging === item.id}
-                  className="bg-green-600 hover:bg-green-700 text-white"
-                >
-                  {acknowledging === item.id ? (
-                    <Spinner className="h-3 w-3" />
-                  ) : "✓ Done"}
+                  className="bg-green-600 hover:bg-green-700 text-white">
+                  {acknowledging === item.id ? <Spinner className="h-3 w-3" /> : "✓ Done"}
                 </Button>
               </div>
             ))}
           </div>
         )}
 
-        {/* Cooking — chef is working */}
         {cooking.length > 0 && (
           <div className="space-y-1.5">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
               🍳 Being cooked ({cooking.length})
             </p>
             {cooking.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2"
-              >
+              <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">
-                    {item.product.name}{" "}
-                    <span className="text-muted-foreground">×{item.orderItem.quantity}</span>
+                    {item.product.name} <span className="text-muted-foreground">×{item.orderItem.quantity}</span>
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
@@ -141,9 +144,7 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
           </div>
         )}
 
-        <p className="text-center text-xs text-amber-600">
-          Auto-refreshes every 15s
-        </p>
+        <p className="text-center text-xs text-amber-600">orders update</p>
       </CardContent>
     </Card>
   );
