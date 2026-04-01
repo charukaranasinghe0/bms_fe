@@ -1,94 +1,45 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { NAV_SECTIONS } from "@/constants/navigation";
-
-function UserAvatar({
-  name,
-  profilePic,
-}: {
-  name: string;
-  profilePic?: string | null;
-}) {
-  const initials = name
-    .split(" ")
-    .map((s) => s[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
-
-  if (profilePic) {
-    return (
-      <div className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-700">
-        <Image
-          src={profilePic}
-          alt={name}
-          fill
-          className="object-cover"
-          sizes="36px"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-amber-200 text-sm font-semibold text-amber-900 dark:bg-amber-800 dark:text-amber-100"
-      aria-hidden
-    >
-      {initials}
-    </div>
-  );
-}
 
 export function SideNav() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
 
   return (
-    <aside className="flex h-full w-64 flex-shrink-0 flex-col border-r border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
-      {/* Logo / Brand */}
-      <div className="flex h-16 items-center gap-3 border-b border-zinc-200 px-4 dark:border-zinc-800">
-        <div className="relative h-9 w-9 flex-shrink-0 overflow-hidden rounded-lg bg-amber-100 dark:bg-amber-900/40">
-          <Image
-            src="/logo.svg"
-            alt="Bakery"
-            fill
-            className="object-contain p-1"
-            priority
-          />
+    <aside className="flex h-screen w-56 flex-shrink-0 flex-col bg-white border-r border-zinc-100 sticky top-0 overflow-y-auto shadow-sm">
+      {/* Brand */}
+      <div className="flex items-center gap-3 px-5 py-5 border-b border-zinc-100">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-lg shadow-sm">
+          🥐
         </div>
-        <div className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-            Bakery
-          </span>
-          <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">
-            Management
-          </span>
+        <div>
+          <p className="text-sm font-bold text-zinc-900 leading-tight">Bakery</p>
+          <p className="text-xs text-amber-500 font-medium">Management</p>
         </div>
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-4">
+      <nav className="flex-1 px-3 py-4 space-y-5">
         {NAV_SECTIONS.map((section) => (
-          <div key={section.title} className="mb-6 last:mb-0">
-            <h3 className="mb-2 px-4 text-xs font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+          <div key={section.title}>
+            <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-zinc-400">
               {section.title}
-            </h3>
-            <ul className="space-y-0.5 px-3">
+            </p>
+            <ul className="space-y-0.5">
               {section.items.map(({ href, label }) => {
-                const isActive = pathname === href;
+                const isActive = pathname === href || (href !== "/" && pathname.startsWith(href));
                 return (
                   <li key={href}>
                     <Link
                       href={href}
-                      className={`flex items-center rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                      className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-all ${
                         isActive
-                          ? "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200"
-                          : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-50"
+                          ? "bg-amber-50 text-amber-700 border border-amber-200"
+                          : "text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900"
                       }`}
                     >
                       {label}
@@ -101,39 +52,26 @@ export function SideNav() {
         ))}
       </nav>
 
-      {/* User profile + Logout */}
-      <div className="border-t border-zinc-200 dark:border-zinc-800">
+      {/* User */}
+      <div className="border-t border-zinc-100 px-3 py-3">
         {user && (
-          <div className="flex items-center gap-3 px-4 py-3">
-            <UserAvatar name={user.name} profilePic={user.profilePic} />
+          <div className="flex items-center gap-2.5 px-2 py-2 mb-2 rounded-lg bg-amber-50">
+            <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
+              {user.name.slice(0, 2).toUpperCase()}
+            </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-50">
-                {user.name}
-              </p>
-              {user.email && (
-                <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-                  {user.email}
-                </p>
-              )}
+              <p className="truncate text-xs font-semibold text-zinc-900">{user.name}</p>
+              <p className="text-[10px] text-amber-600 font-medium uppercase tracking-wide">{user.role}</p>
             </div>
           </div>
         )}
-        <div className="px-3 pb-3">
-          <button
-            type="button"
-            onClick={logout}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            Log out
-          </button>
-        </div>
-      </div>
-
-      {/* Footer strip */}
-      <div className="border-t border-zinc-200 px-4 py-3 dark:border-zinc-800">
-        <p className="text-xs text-zinc-400 dark:text-zinc-500">
-          © Bakery Management
-        </p>
+        <button
+          type="button"
+          onClick={() => void logout()}
+          className="w-full rounded-lg border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors"
+        >
+          Sign Out
+        </button>
       </div>
     </aside>
   );

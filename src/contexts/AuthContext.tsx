@@ -16,6 +16,7 @@ import api, { setAccessToken } from "@/services/axios";
 type AuthContextValue = {
   user: User | null;
   token: string | null;
+  ready: boolean;
   login: (username: string, password: string) => Promise<void>;
   setUser: (user: User | null) => void;
   logout: () => void;
@@ -34,20 +35,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Restore from localStorage on mount
   useEffect(() => {
-    const storedToken = localStorage.getItem(TOKEN_KEY);
-    const storedUser  = localStorage.getItem(USER_KEY);
-    if (storedToken && storedUser) {
-      try {
+    // localStorage is only available client-side
+    if (typeof window === "undefined") {
+      setReady(true);
+      return;
+    }
+    try {
+      const storedToken = localStorage.getItem(TOKEN_KEY);
+      const storedUser  = localStorage.getItem(USER_KEY);
+      if (storedToken && storedUser) {
         const parsed = JSON.parse(storedUser) as User;
         setAccessToken(storedToken);
         setToken(storedToken);
         setUserState(parsed);
-      } catch {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
       }
+    } catch {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+    } finally {
+      setReady(true);
     }
-    setReady(true);
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
@@ -90,13 +97,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [router]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, token, login, setUser, logout }),
-    [user, token, login, setUser, logout]
+    () => ({ user, token, ready, login, setUser, logout }),
+    [user, token, ready, login, setUser, logout]
   );
 
-  // Don't render children until we've restored auth state
-  if (!ready) return null;
-
+  // Always render children — let each page/component handle the loading state
   return (
     <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
   );

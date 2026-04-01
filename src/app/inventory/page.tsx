@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { productsApi } from "@/services/products";
 import type { Product } from "@/types/pos";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,8 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { fmt } from "@/utils/format";
 
 export default function InventoryPage() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user, ready } = useRequireAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -30,9 +28,8 @@ export default function InventoryPage() {
   };
 
   useEffect(() => {
-    if (!user) { router.replace("/auth"); return; }
-    load();
-  }, [user, router]);
+    if (ready && user) load();
+  }, [ready, user]);
 
   const handleToggle = async (product: Product) => {
     try {
@@ -47,7 +44,7 @@ export default function InventoryPage() {
   const available = products.filter((p) => p.isAvailable);
   const unavailable = products.filter((p) => !p.isAvailable);
 
-  if (!user) return null;
+  if (!ready || !user) return null;
 
   return (
     <div className="p-6 space-y-6">

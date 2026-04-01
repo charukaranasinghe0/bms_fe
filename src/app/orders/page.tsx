@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ordersApi } from "@/services/orders";
 import { toast } from "sonner";
@@ -12,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/Spinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { fmt } from "@/utils/format";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 
 // ── Status badge ──────────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
@@ -173,14 +172,13 @@ function StatsCards({ orders }: { orders: Order[] }) {
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function OrdersPage() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user, ready } = useRequireAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!user) { router.replace("/auth"); return; }
+    if (!ready || !user) return;
     ordersApi.getOrders({ take: 100 })
       .then((res) => setOrders(res.orders))
       .catch(() => {
@@ -188,9 +186,9 @@ export default function OrdersPage() {
         toast.error("Failed to load orders");
       })
       .finally(() => setLoading(false));
-  }, [user, router]);
+  }, [ready, user]);
 
-  if (!user) return null;
+  if (!ready || !user) return null;
 
   return (
     <div className="p-6 space-y-6">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,7 +19,7 @@ interface PasswordForm {
 }
 
 export default function SettingsPage() {
-  const { user, logout } = useAuth();
+  const { user, ready, logout } = useAuth();
   const router = useRouter();
 
   const {
@@ -29,10 +30,11 @@ export default function SettingsPage() {
     formState: { errors, isSubmitting },
   } = useForm<PasswordForm>();
 
-  if (!user) {
-    router.replace("/auth");
-    return null;
-  }
+  useEffect(() => {
+    if (ready && !user) router.replace("/auth");
+  }, [ready, user, router]);
+
+  if (!ready || !user) return null;
 
   const onPasswordSubmit = async (data: PasswordForm) => {
     try {

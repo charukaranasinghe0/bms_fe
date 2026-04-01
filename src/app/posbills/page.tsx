@@ -1,9 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { posApi } from "@/services/pos";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import type { CartItem, Chef, Customer, Order, Product } from "@/types/pos";
 import { CustomerPanel } from "@/components/pos/CustomerPanel";
 import { ProductCard } from "@/components/pos/ProductCard";
@@ -15,8 +14,7 @@ import { Input } from "@/components/ui/input";
 import { OrderSuccessModal } from "./OrderSuccessModal";
 
 export default function PosBillsPage() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user, ready } = useRequireAuth();
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
@@ -31,11 +29,9 @@ export default function PosBillsPage() {
   const [loadingProducts, setLoadingProducts] = useState(true);
   const hasFetched = useRef(false);
 
-  useEffect(() => {
-    if (!user) router.replace("/auth");
-  }, [user, router]);
 
   useEffect(() => {
+    if (!ready || !user) return;
     if (hasFetched.current) return;
     hasFetched.current = true;
     Promise.all([posApi.getProducts(), posApi.getChefs()])
@@ -45,7 +41,7 @@ export default function PosBillsPage() {
       })
       .catch(() => setError("Failed to load products or chefs."))
       .finally(() => setLoadingProducts(false));
-  }, []);
+  }, [ready, user]);
 
   const addToCart = useCallback((product: Product, chefId?: string, chefName?: string) => {
     setCart((prev) => {
@@ -103,6 +99,8 @@ export default function PosBillsPage() {
   );
   const availableProducts = filteredProducts.filter((p) => p.isAvailable);
   const unavailableProducts = filteredProducts.filter((p) => !p.isAvailable);
+
+  if (!ready || !user) return null;
 
   return (
     <div className="flex h-screen flex-col bg-zinc-50">

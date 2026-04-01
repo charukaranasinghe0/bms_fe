@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { productsApi } from "@/services/products";
 import type { Product } from "@/types/pos";
 import { DataTable } from "@/components/ui/DataTable";
@@ -89,8 +88,7 @@ function ProductFormModal({ product, onClose, onSaved }: { product?: Product; on
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function ProductsPage() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user, ready } = useRequireAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalProduct, setModalProduct] = useState<Product | undefined>();
@@ -110,9 +108,8 @@ export default function ProductsPage() {
   };
 
   useEffect(() => {
-    if (!user) { router.replace("/auth"); return; }
-    load();
-  }, [user, router]);
+    if (ready && user) load();
+  }, [ready, user]);
 
   const handleToggle = async (product: Product) => {
     try {
@@ -168,7 +165,7 @@ export default function ProductsPage() {
     },
   ];
 
-  if (!user) return null;
+  if (!ready || !user) return null;
 
   return (
     <div className="p-6 space-y-6">

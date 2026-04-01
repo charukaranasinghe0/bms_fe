@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { ColumnDef } from "@tanstack/react-table";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { chefsApi, type CreateChefInput } from "@/services/chefs";
 import type { Chef } from "@/types/pos";
 import { DataTable } from "@/components/ui/DataTable";
@@ -103,8 +102,7 @@ function ChefFormModal({
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 export default function ChefsPage() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user, ready } = useRequireAuth();
   const [chefs, setChefs] = useState<Chef[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalChef, setModalChef] = useState<Chef | undefined>();
@@ -125,9 +123,8 @@ export default function ChefsPage() {
   };
 
   useEffect(() => {
-    if (!user) { router.replace("/auth"); return; }
-    load();
-  }, [user, router]);
+    if (ready && user) load();
+  }, [ready, user]);
 
   const handleToggleStatus = async (chef: Chef) => {
     const next = chef.status === "AVAILABLE" ? "BUSY" : "AVAILABLE";
@@ -213,7 +210,7 @@ export default function ChefsPage() {
     },
   ];
 
-  if (!user) return null;
+  if (!ready || !user) return null;
 
   return (
     <div className="p-6 space-y-6">

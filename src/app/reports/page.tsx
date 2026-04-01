@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { useAuth } from "@/contexts/AuthContext";
+import { useRequireAuth } from "@/hooks/useRequireAuth";
 import { reportsApi, type ReportSummary } from "@/services/reports";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -25,8 +24,7 @@ function StatCard({ label, value, sub, highlight }: { label: string; value: stri
 }
 
 export default function ReportsPage() {
-  const { user } = useAuth();
-  const router = useRouter();
+  const { user, ready } = useRequireAuth();
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [from, setFrom] = useState("");
@@ -45,14 +43,13 @@ export default function ReportsPage() {
   };
 
   useEffect(() => {
-    if (!user) { router.replace("/auth"); return; }
-    load();
-  }, [user, router]);
+    if (ready && user) load();
+  }, [ready, user]);
 
   const handleFilter = () => load(from || undefined, to || undefined);
   const handleReset = () => { setFrom(""); setTo(""); load(); };
 
-  if (!user) return null;
+  if (!ready || !user) return null;
 
   return (
     <div className="p-6 space-y-6">

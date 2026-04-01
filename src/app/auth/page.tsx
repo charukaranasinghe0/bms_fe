@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -15,7 +16,7 @@ interface LoginForm {
 }
 
 export default function AuthPage() {
-  const { login, user } = useAuth();
+  const { login, user, ready } = useAuth();
   const router = useRouter();
 
   const {
@@ -24,16 +25,18 @@ export default function AuthPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>();
 
-  if (user) {
-    router.replace("/posbills");
-    return null;
-  }
+  // Redirect to dashboard if already authenticated
+  useEffect(() => {
+    if (ready && user) {
+      router.replace("/dashboard");
+    }
+  }, [ready, user, router]);
 
   const onSubmit = async (data: LoginForm) => {
     try {
       await login(data.username, data.password);
       toast.success("Welcome back!");
-      router.push("/posbills");
+      router.push("/dashboard");
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
@@ -41,6 +44,9 @@ export default function AuthPage() {
       toast.error(msg);
     }
   };
+
+  // If already logged in, show nothing while redirect happens
+  if (ready && user) return null;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/30">

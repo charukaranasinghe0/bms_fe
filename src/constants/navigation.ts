@@ -17,6 +17,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { href: "/orders", label: "Orders" },
       { href: "/products", label: "Products" },
       { href: "/inventory", label: "Inventory" },
+      { href: "/chefs", label: "Chefs" },
+      { href: "/kitchen", label: "🍳 Kitchen Display" },
     ],
   },
   {
