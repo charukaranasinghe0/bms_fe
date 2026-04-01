@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -9,23 +9,29 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 
+interface LoginForm {
+  username: string;
+  password: string;
+}
+
 export default function AuthPage() {
   const { login, user } = useAuth();
   const router = useRouter();
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginForm>();
 
   if (user) {
     router.replace("/posbills");
     return null;
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
+  const onSubmit = async (data: LoginForm) => {
     try {
-      await login(username, password);
+      await login(data.username, data.password);
       toast.success("Welcome back!");
       router.push("/posbills");
     } catch (err: unknown) {
@@ -33,8 +39,6 @@ export default function AuthPage() {
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
         "Invalid username or password.";
       toast.error(msg);
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -49,35 +53,33 @@ export default function AuthPage() {
           <CardDescription>Sign in to your account</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Username</label>
               <Input
-                type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                {...register("username", { required: "Username is required" })}
                 placeholder="cashier"
-                required
                 autoFocus
               />
+              {errors.username && <p className="text-xs text-destructive">{errors.username.message}</p>}
             </div>
+
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Password</label>
               <Input
                 type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                {...register("password", { required: "Password is required", minLength: { value: 4, message: "Min 4 characters" } })}
                 placeholder="••••••••"
-                required
               />
+              {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
             </div>
 
             <Button
               type="submit"
-              disabled={loading}
+              disabled={isSubmitting}
               className="w-full bg-amber-500 hover:bg-amber-600 text-white"
             >
-              {loading ? <><Spinner className="h-4 w-4 mr-2" /> Signing in...</> : "Sign In"}
+              {isSubmitting ? <><Spinner className="h-4 w-4 mr-2" /> Signing in...</> : "Sign In"}
             </Button>
           </form>
 

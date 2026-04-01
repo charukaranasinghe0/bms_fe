@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
+import { toast } from "sonner";
 
 const POLL_INTERVAL = 15000;
 
@@ -45,7 +46,7 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
       setReady((prev) => prev.filter((i) => i.id !== id));
       onChefAvailable?.();
     } catch {
-      alert("Failed to acknowledge. Please try again.");
+      toast.error("Failed to acknowledge. Please try again.");
     } finally {
       setAcknowledging(null);
     }

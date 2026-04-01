@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import api from "@/services/axios";
@@ -11,47 +11,41 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/Spinner";
 
+interface PasswordForm {
+  current: string;
+  next: string;
+  confirm: string;
+}
+
 export default function SettingsPage() {
   const { user, logout } = useAuth();
   const router = useRouter();
 
-  const [pwForm, setPwForm] = useState({ current: "", next: "", confirm: "" });
-  const [pwLoading, setPwLoading] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm<PasswordForm>();
 
   if (!user) {
     router.replace("/auth");
     return null;
   }
 
-  const handlePasswordChange = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (pwForm.next !== pwForm.confirm) {
-      toast.error("New passwords do not match");
-      return;
-    }
-    if (pwForm.next.length < 6) {
-      toast.error("Password must be at least 6 characters");
-      return;
-    }
-    setPwLoading(true);
+  const onPasswordSubmit = async (data: PasswordForm) => {
     try {
       await api.patch("/users/me/password", {
-        currentPassword: pwForm.current,
-        newPassword: pwForm.next,
+        currentPassword: data.current,
+        newPassword: data.next,
       });
       toast.success("Password changed successfully");
-      setPwForm({ current: "", next: "", confirm: "" });
+      reset();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
       toast.error(msg ?? "Failed to change password");
-    } finally {
-      setPwLoading(false);
     }
-  };
-
-  const handleLogout = async () => {
-    await logout();
-    toast.success("Logged out");
   };
 
   return (
@@ -67,7 +61,7 @@ export default function SettingsPage() {
           <CardTitle className="text-base">Profile</CardTitle>
           <CardDescription>Your account information</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent>
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-xl font-bold text-amber-700">
               {user.name.slice(0, 2).toUpperCase()}
@@ -90,43 +84,49 @@ export default function SettingsPage() {
           <CardDescription>Update your account password</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handlePasswordChange} className="space-y-3">
+          <form onSubmit={handleSubmit(onPasswordSubmit)} className="space-y-3">
             <div className="space-y-1">
               <label className="text-sm font-medium">Current Password</label>
               <Input
                 type="password"
-                value={pwForm.current}
-                onChange={(e) => setPwForm((p) => ({ ...p, current: e.target.value }))}
-                required
                 placeholder="••••••••"
+                {...register("current", { required: "Current password is required" })}
               />
+              {errors.current && <p className="text-xs text-destructive">{errors.current.message}</p>}
             </div>
+
             <div className="space-y-1">
               <label className="text-sm font-medium">New Password</label>
               <Input
                 type="password"
-                value={pwForm.next}
-                onChange={(e) => setPwForm((p) => ({ ...p, next: e.target.value }))}
-                required
                 placeholder="Min. 6 characters"
+                {...register("next", {
+                  required: "New password is required",
+                  minLength: { value: 6, message: "Must be at least 6 characters" },
+                })}
               />
+              {errors.next && <p className="text-xs text-destructive">{errors.next.message}</p>}
             </div>
+
             <div className="space-y-1">
               <label className="text-sm font-medium">Confirm New Password</label>
               <Input
                 type="password"
-                value={pwForm.confirm}
-                onChange={(e) => setPwForm((p) => ({ ...p, confirm: e.target.value }))}
-                required
                 placeholder="••••••••"
+                {...register("confirm", {
+                  required: "Please confirm your password",
+                  validate: (val) => val === watch("next") || "Passwords do not match",
+                })}
               />
+              {errors.confirm && <p className="text-xs text-destructive">{errors.confirm.message}</p>}
             </div>
+
             <Button
               type="submit"
-              disabled={pwLoading}
+              disabled={isSubmitting}
               className="bg-amber-500 hover:bg-amber-600 text-white"
             >
-              {pwLoading ? <><Spinner className="h-4 w-4 mr-2" />Updating...</> : "Update Password"}
+              {isSubmitting ? <><Spinner className="h-4 w-4 mr-2" />Updating...</> : "Update Password"}
             </Button>
           </form>
         </CardContent>
@@ -144,7 +144,7 @@ export default function SettingsPage() {
               <p className="text-sm font-medium">Sign out of your account</p>
               <p className="text-xs text-muted-foreground">You will be redirected to the login page</p>
             </div>
-            <Button variant="destructive" onClick={handleLogout}>Sign Out</Button>
+            <Button variant="destructive" onClick={() => logout()}>Sign Out</Button>
           </div>
         </CardContent>
       </Card>

@@ -121,8 +121,9 @@ function DownloadBillButton({ orderId }: { orderId: string }) {
     setLoading(true);
     try {
       await posApi.downloadBill(orderId);
+      toast.success("Bill downloaded");
     } catch {
-      alert("Failed to download bill.");
+      toast.error("Failed to download bill.");
     } finally {
       setLoading(false);
     }
