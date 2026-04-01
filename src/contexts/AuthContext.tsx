@@ -51,14 +51,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(async (username: string, password: string) => {
-    const res = await api.post<{ accessToken: string; user?: { id: string; username: string; role: string } }>(
+    const res = await api.post<{ accessToken: string; user: { id: string; username: string; role: string } }>(
       "/auth/login",
       { username, password }
     );
-    const { accessToken } = res.data;
+    const { accessToken, user: userData } = res.data;
     const authUser: User = {
-      id: res.data.user?.id ?? "1",
-      name: res.data.user?.username ?? username,
+      id: userData.id,
+      name: userData.username,
       email: undefined,
       profilePic: null,
     };
@@ -71,12 +71,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const setUser = useCallback((u: User | null) => {
     setUserState(u);
-    if (u) {
-      localStorage.setItem(USER_KEY, JSON.stringify(u));
-    }
+    if (u) localStorage.setItem(USER_KEY, JSON.stringify(u));
   }, []);
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    try {
+      await api.post("/auth/logout");
+    } catch {
+      // ignore — clear local state regardless
+    }
     setAccessToken(null);
     setToken(null);
     setUserState(null);

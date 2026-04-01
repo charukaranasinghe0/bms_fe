@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
 import { ordersApi } from "@/services/orders";
+import { toast } from "sonner";
 import { posApi } from "@/services/pos";
 import type { Order } from "@/types/pos";
 import { DataTable } from "@/components/ui/DataTable";
@@ -179,9 +180,12 @@ export default function OrdersPage() {
 
   useEffect(() => {
     if (!user) { router.replace("/auth"); return; }
-    ordersApi.getOrders()
-      .then(setOrders)
-      .catch(() => setError("Failed to load orders."))
+    ordersApi.getOrders({ take: 100 })
+      .then((res) => setOrders(res.orders))
+      .catch(() => {
+        setError("Failed to load orders.");
+        toast.error("Failed to load orders");
+      })
       .finally(() => setLoading(false));
   }, [user, router]);
 

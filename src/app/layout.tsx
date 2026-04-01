@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { SideNav } from "@/components/SideNav";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,6 +35,7 @@ export default function RootLayout({
             <SideNav />
             <main className="flex-1 overflow-auto">{children}</main>
           </div>
+          <Toaster richColors position="top-right" />
         </Providers>
       </body>
     </html>
