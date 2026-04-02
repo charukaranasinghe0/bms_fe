@@ -79,43 +79,41 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
   if (totalCount === 0 && !loading) return null;
 
   return (
-    <Card className="border-amber-200 bg-amber-50">
-      <CardHeader className="pb-2">
+    <Card className="flex-shrink-0 border-amber-200 bg-amber-50">
+      <CardHeader className="py-1.5 px-3">
         <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-sm text-amber-800">
+          <CardTitle className="flex items-center gap-2 text-xs text-amber-800 uppercase tracking-wide">
             Kitchen Queue
             {totalCount > 0 && (
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
                 {totalCount}
               </span>
             )}
           </CardTitle>
           <Button variant="ghost" size="sm" onClick={fetchAll} disabled={loading}
-            className="h-7 text-xs text-amber-600 hover:text-amber-800">
+            className="h-6 w-6 p-0 text-xs text-amber-600 hover:text-amber-800">
             {loading ? <Spinner className="h-3 w-3" /> : "↻"}
           </Button>
         </div>
       </CardHeader>
 
-      <CardContent className="space-y-3 pt-0">
+      <CardContent className="space-y-1.5 pt-0 pb-2 px-3 overflow-y-auto max-h-32">
         {ready.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
-              ✓ Ready to collect ({ready.length})
+              ✓ Ready ({ready.length})
             </p>
             {ready.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-green-300 bg-white px-3 py-2">
+              <div key={item.id} className="flex items-center justify-between gap-2 rounded border border-green-300 bg-white px-2 py-1">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-green-900">
+                  <p className="truncate text-xs font-semibold text-green-900">
                     {item.product.name} <span className="font-normal text-green-700">×{item.orderItem.quantity}</span>
-                  </p>
-                  <p className="text-xs text-green-700">
-                    {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
+                    <span className="ml-1 text-green-600">· {item.order.customer.name}</span>
                   </p>
                 </div>
                 <Button size="sm" onClick={() => handleAcknowledge(item.id)}
                   disabled={acknowledging === item.id}
-                  className="bg-green-600 hover:bg-green-700 text-white">
+                  className="h-6 text-xs bg-green-600 hover:bg-green-700 text-white px-2">
                   {acknowledging === item.id ? <Spinner className="h-3 w-3" /> : "✓ Done"}
                 </Button>
               </div>
@@ -124,27 +122,21 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
         )}
 
         {cooking.length > 0 && (
-          <div className="space-y-1.5">
+          <div className="space-y-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
-              🍳 Being cooked ({cooking.length})
+              🍳 Cooking ({cooking.length})
             </p>
             {cooking.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-white px-3 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
-                    {item.product.name} <span className="text-muted-foreground">×{item.orderItem.quantity}</span>
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {item.order.customer.name} · #{item.order.id.slice(0, 8).toUpperCase()}
-                  </p>
-                </div>
-                <Badge variant="secondary">Cooking</Badge>
+              <div key={item.id} className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-white px-2 py-1">
+                <p className="truncate text-xs font-medium">
+                  {item.product.name} <span className="text-muted-foreground">×{item.orderItem.quantity}</span>
+                  <span className="ml-1 text-muted-foreground">· {item.order.customer.name}</span>
+                </p>
+                <Badge variant="secondary" className="text-xs h-5">Cooking</Badge>
               </div>
             ))}
           </div>
         )}
-
-        <p className="text-center text-xs text-amber-600">orders update</p>
       </CardContent>
     </Card>
   );

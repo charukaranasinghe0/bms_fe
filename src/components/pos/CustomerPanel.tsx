@@ -6,7 +6,7 @@ import { posApi } from "@/services/pos";
 import type { Customer } from "@/types/pos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 
 interface Props {
@@ -42,63 +42,47 @@ export function CustomerPanel({ customer, onCustomerFound, onClear }: Props) {
   };
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-sm uppercase tracking-wide text-muted-foreground">
-          Customer
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+    <Card className="flex-shrink-0">
+      <CardContent className="py-2 px-3">
         {customer ? (
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold text-foreground">{customer.name}</p>
-              <p className="text-sm text-muted-foreground">{customer.phone}</p>
-              {customer.email && (
-                <p className="text-xs text-muted-foreground">{customer.email}</p>
-              )}
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Customer</span>
+              <span className="font-semibold text-sm truncate">{customer.name}</span>
+              <span className="text-xs text-muted-foreground">{customer.phone}</span>
             </div>
-            <Button variant="outline" size="sm" onClick={onClear}>
+            <Button variant="outline" size="sm" className="h-7 text-xs flex-shrink-0" onClick={onClear}>
               Change
             </Button>
           </div>
         ) : (
-          <div className="space-y-2">
-            <div className="flex gap-2">
-              <Input
-                type="tel"
-                value={phone}
-                onChange={(e) => { setPhone(e.target.value); setNotFound(false); }}
-                onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-                placeholder="Phone number..."
-                className="flex-1"
-              />
-              <Button
-                onClick={handleSearch}
-                disabled={loading || !phone.trim()}
-                className="bg-amber-500 hover:bg-amber-600 text-white"
-              >
-                {loading ? <Spinner className="h-4 w-4" /> : "Search"}
-              </Button>
-            </div>
-
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground flex-shrink-0">Customer</span>
+            <Input
+              type="tel"
+              value={phone}
+              onChange={(e) => { setPhone(e.target.value); setNotFound(false); }}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+              placeholder="Phone number..."
+              className="flex-1 h-8 text-sm"
+            />
+            <Button
+              onClick={handleSearch}
+              disabled={loading || !phone.trim()}
+              className="h-8 text-xs bg-amber-500 hover:bg-amber-600 text-white flex-shrink-0"
+            >
+              {loading ? <Spinner className="h-3 w-3" /> : "Search"}
+            </Button>
             {notFound && (
-              <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-                <p className="text-xs text-amber-700">
-                  No customer found for{" "}
-                  <span className="font-semibold">{phone}</span>
-                </p>
-                <Link href={`/customers?phone=${encodeURIComponent(phone.trim())}`}>
-                  <Button size="sm" className="ml-2 bg-amber-500 hover:bg-amber-600 text-white text-xs">
-                    + Register
-                  </Button>
-                </Link>
-              </div>
+              <Link href={`/customers?phone=${encodeURIComponent(phone.trim())}`} className="flex-shrink-0">
+                <Button size="sm" className="h-8 bg-amber-500 hover:bg-amber-600 text-white text-xs">
+                  + Register
+                </Button>
+              </Link>
             )}
-
-            {error && <p className="text-xs text-destructive">{error}</p>}
           </div>
         )}
+        {error && <p className="text-xs text-destructive mt-1">{error}</p>}
       </CardContent>
     </Card>
   );

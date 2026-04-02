@@ -119,14 +119,14 @@ export default function PosBillsPage() {
 
       <div className="flex flex-1 gap-4 overflow-hidden p-4">
         {/* Left: customer + products */}
-        <div className="flex flex-1 flex-col gap-4 overflow-hidden">
+        <div className="flex flex-1 flex-col gap-2 overflow-hidden">
           <CustomerPanel
             customer={customer}
             onCustomerFound={setCustomer}
             onClear={() => setCustomer(null)}
           />
 
-          {/* Kitchen queue — shows pending chef orders, auto-polls */}
+          {/* Kitchen queue — capped height so it never squeezes the product grid */}
           <ChefOrdersPanel onChefAvailable={() => posApi.getChefs().then((c) => setChefs(c ?? [])).catch(() => {})} />
 
           {error && (
