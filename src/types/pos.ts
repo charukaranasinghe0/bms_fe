@@ -1,3 +1,5 @@
+export type CookCategory = "PASTRY" | "BREAD" | "HOT_FOOD";
+
 export interface Customer {
   id: string;
   name: string;
@@ -9,12 +11,18 @@ export interface Customer {
 export interface Product {
   id: string;
   name: string;
+  description?: string | null;
+  sku?: string | null;
   price: number;
+  unit?: string;
+  stockQty?: number;
+  lowStockThreshold?: number;
   isAvailable: boolean;
   imageUrl?: string | null;
   requiresCooking?: boolean;
-  cookCategory?: string | null;
-  canAssignToChef?: boolean;
+  cookCategory?: CookCategory | null;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface Chef {
