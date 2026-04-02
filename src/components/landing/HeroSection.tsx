@@ -12,15 +12,15 @@ interface QuickActionProps {
 function QuickAction({ icon, title, desc, href, dark }: QuickActionProps) {
   return (
     <Link href={href}>
-      <div className={`flex items-center gap-3 rounded-xl p-4 cursor-pointer transition-all hover:scale-[1.02] shadow-sm ${
+      <div className={`flex items-center gap-3 rounded-xl px-3 py-2.5 cursor-pointer transition-all hover:scale-[1.02] shadow-sm ${
         dark ? "bg-amber-900 text-white" : "bg-amber-500 text-white"
       }`}>
-        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-white/20 text-xl">
+        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-white/20 text-base">
           {icon}
         </div>
         <div>
-          <p className="font-bold text-sm">{title}</p>
-          <p className="text-xs text-white/75 mt-0.5 leading-snug">{desc}</p>
+          <p className="font-bold text-sm leading-tight">{title}</p>
+          <p className="text-xs text-white/75 leading-snug">{desc}</p>
         </div>
       </div>
     </Link>
@@ -86,7 +86,7 @@ export function HeroSection() {
           </div>
 
           {/* Right — quick actions */}
-          <div className="lg:col-span-1 flex flex-col gap-3">
+          <div className="lg:col-span-1 flex flex-col gap-4 justify-start self-start">
             <QuickAction
               href="/auth"
               icon="📦"
