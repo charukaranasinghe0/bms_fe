@@ -11,6 +11,7 @@ interface KitchenSocketEvents {
   onOrderUpdated: (order: KitchenOrder) => void;
   onOrderRemoved: (data: { id: string }) => void;
   onChefUpdated: (chef: KitchenChef) => void;
+  onProductUpdated?: (product: { id: string; name: string; isAvailable: boolean }) => void;
 }
 
 export function useKitchenSocket(events: KitchenSocketEvents) {
@@ -54,6 +55,10 @@ export function useKitchenSocket(events: KitchenSocketEvents) {
 
     socket.on("kitchen:chef:updated", (chef: KitchenChef) => {
       eventsRef.current.onChefUpdated(chef);
+    });
+
+    socket.on("kitchen:product:updated", (product: { id: string; name: string; isAvailable: boolean }) => {
+      eventsRef.current.onProductUpdated?.(product);
     });
 
     socketRef.current = socket;

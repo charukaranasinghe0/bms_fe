@@ -12,6 +12,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { OrderSuccessModal } from "./OrderSuccessModal";
+import { useKitchenSocket } from "@/hooks/useKitchenSocket";
 
 export default function PosBillsPage() {
   const { user, ready } = useRequireAuth();
@@ -97,6 +98,19 @@ export default function PosBillsPage() {
   const filteredProducts = products.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase())
   );
+
+  // Real-time product availability updates from inventory deductions
+  useKitchenSocket({
+    onNewOrder: () => {},
+    onOrderUpdated: () => {},
+    onOrderRemoved: () => {},
+    onChefUpdated: () => {},
+    onProductUpdated: (updated) => {
+      setProducts((prev) =>
+        prev.map((p) => p.id === updated.id ? { ...p, isAvailable: updated.isAvailable } : p)
+      );
+    },
+  });
   const availableProducts = filteredProducts.filter((p) => p.isAvailable);
   const unavailableProducts = filteredProducts.filter((p) => !p.isAvailable);
 
