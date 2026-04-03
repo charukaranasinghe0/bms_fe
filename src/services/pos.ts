@@ -29,6 +29,7 @@ export const posApi = {
     customerId: string;
     items: { productId: string; quantity: number; assignedChefId?: string }[];
     discount: number;
+    loyaltyDiscount?: number;
     paymentMethod: "CASH" | "CARD";
   }) => {
     const res = await api.post<ApiResponse<Order>>("/pos/orders", payload);

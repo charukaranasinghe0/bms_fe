@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
+import { CUSTOMER_TYPE_LABELS } from "@/services/customerProfile";
 
 interface Props {
   customer: Customer | null;
@@ -46,10 +47,17 @@ export function CustomerPanel({ customer, onCustomerFound, onClear }: Props) {
       <CardContent className="py-2 px-3">
         {customer ? (
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
               <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Customer</span>
               <span className="font-semibold text-sm truncate">{customer.name}</span>
               <span className="text-xs text-muted-foreground">{customer.phone}</span>
+              {customer.customerType && customer.customerType !== "NEW" && (() => {
+                const t = CUSTOMER_TYPE_LABELS[customer.customerType] ?? CUSTOMER_TYPE_LABELS.NEW;
+                return <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-semibold ${t.color}`}>{t.emoji} {t.label}</span>;
+              })()}
+              {(customer.loyaltyPoints ?? 0) > 0 && (
+                <span className="text-xs text-amber-600 font-medium">{customer.loyaltyPoints} pts</span>
+              )}
             </div>
             <Button variant="outline" size="sm" className="h-7 text-xs flex-shrink-0" onClick={onClear}>
               Change

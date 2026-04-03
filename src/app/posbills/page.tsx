@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { OrderSuccessModal } from "./OrderSuccessModal";
 import { useKitchenSocket } from "@/hooks/useKitchenSocket";
+import { customerProfileApi } from "@/services/customerProfile";
 
 export default function PosBillsPage() {
   const { user, ready } = useRequireAuth();
@@ -78,13 +79,20 @@ export default function PosBillsPage() {
           ...(i.assignedChefId ? { assignedChefId: i.assignedChefId } : {}),
         })),
         discount,
+        loyaltyDiscount: customer.loyaltyDiscount ?? 0,
         paymentMethod,
       });
       setCompletedOrder(order);
       setCart([]);
       setDiscount(0);
-      // Refresh chefs — assigned chefs are now BUSY and should disappear from list
+      // Refresh chefs
       posApi.getChefs().then((c) => setChefs(c ?? [])).catch(() => {});
+      // Refresh customer loyalty info (points updated after order)
+      if (customer) {
+        customerProfileApi.getPosCustomerInfo(customer.phone)
+          .then((res) => { if (res.exists && res.data) setCustomer(res.data as typeof customer); })
+          .catch(() => {});
+      }
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??

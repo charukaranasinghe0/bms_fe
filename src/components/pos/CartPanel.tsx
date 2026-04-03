@@ -29,6 +29,9 @@ export function CartPanel({
   const total = parseFloat((subtotal - discountAmt).toFixed(2));
   const canSubmit = !!(customer && cart.length > 0 && !submitting);
 
+  // Loyalty discount available for this customer
+  const loyaltyDiscount = customer?.loyaltyDiscount ?? 0;
+
   return (
     <Card className="flex h-full flex-col">
       <CardHeader className="border-b pb-3">
@@ -120,9 +123,14 @@ export function CartPanel({
               <span>Discount ({discount}%)</span><span>−{fmt(discountAmt)}</span>
             </div>
           )}
+          {loyaltyDiscount > 0 && (
+            <div className="flex justify-between text-amber-600">
+              <span>🎁 Loyalty reward</span><span>−{fmt(loyaltyDiscount)}</span>
+            </div>
+          )}
           <div className="flex justify-between border-t pt-1 font-bold">
             <span>Total</span>
-            <span className="text-amber-600">{fmt(total)}</span>
+            <span className="text-amber-600">{fmt(Math.max(0, total - loyaltyDiscount))}</span>
           </div>
         </div>
 
@@ -135,7 +143,7 @@ export function CartPanel({
           {submitting ? (
             <><Spinner className="h-4 w-4 mr-2" /> Processing...</>
           ) : (
-            `Place Order · ${fmt(total)}`
+            `Place Order · ${fmt(Math.max(0, total - loyaltyDiscount))}`
           )}
         </Button>
 
