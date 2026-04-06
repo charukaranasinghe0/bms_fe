@@ -71,7 +71,7 @@ async function refreshAccessToken(): Promise<string | null> {
     })
     .catch(() => {
       setAccessToken(null);
-      if (typeof window !== "undefined") {
+      if (typeof window !== "undefined" && !window.location.pathname.startsWith("/auth")) {
         window.location.href = "/auth";
       }
       return null;

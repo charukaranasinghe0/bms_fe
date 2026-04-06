@@ -2,15 +2,19 @@
 
 import { useEffect } from "react";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { customerProfileApi } from "@/services/customerProfile";
+import { useAuth } from "@/contexts/AuthContext";
+import { tierEngineApi } from "@/services/tierEngine";
 import { setCurrency } from "@/utils/format";
 
 function CurrencyLoader() {
+  const { token } = useAuth();
   useEffect(() => {
-    customerProfileApi.getConfig()
-      .then((cfg) => setCurrency(cfg.currencySymbol, cfg.currencyCode))
-      .catch(() => {}); // silently fall back to default Rs/LKR
-  }, []);
+    if (!token) return;
+    // Load currency from LoyaltySettings — single source of truth for the whole system
+    tierEngineApi.getSettings()
+      .then((s) => setCurrency(s.currencySymbol, s.currencyCode))
+      .catch(() => {}); // silently fall back to default
+  }, [token]);
   return null;
 }
 
