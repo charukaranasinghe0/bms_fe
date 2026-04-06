@@ -26,6 +26,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { href: "/customers", label: "Customers" },
       { href: "/promotions", label: "🏷️ Promotions" },
+      { href: "/shifts", label: "🗓️ Shifts & Tasks" },
       { href: "/reports", label: "Reports" },
     ],
   },
