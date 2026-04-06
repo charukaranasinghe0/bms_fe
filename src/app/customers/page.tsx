@@ -37,6 +37,35 @@ function CustomerTypeBadge({ type }: { type?: string }) {
   );
 }
 
+// ── Collapsible wrapper ───────────────────────────────────────────────────────
+function CollapsibleLoyaltyConfig({ config, onSaved }: { config: LoyaltyConfig; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="rounded-xl border bg-card">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between px-4 py-3 text-left"
+      >
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-semibold">Loyalty Rules</span>
+          {!open && (
+            <span className="text-xs text-muted-foreground">
+              {config.pointsPerAmount} pt per {config.amountPerPoints} spent · {config.redeemThreshold} pts = {config.redeemDiscount} off · {config.currencyCode}
+            </span>
+          )}
+        </div>
+        <span className="text-muted-foreground text-xs">{open ? "▲ Hide" : "▼ Edit"}</span>
+      </button>
+      {open && (
+        <div className="border-t px-4 pb-4 pt-2">
+          <LoyaltyConfigPanel config={config} onSaved={() => { onSaved(); setOpen(false); }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Loyalty Config Panel ──────────────────────────────────────────────────────
 function LoyaltyConfigPanel({ config, onSaved }: { config: LoyaltyConfig; onSaved: () => void }) {
   const { register, handleSubmit, formState: { isSubmitting, isDirty } } = useForm<LoyaltyConfig>({
@@ -189,12 +218,12 @@ function CustomerProfileModal({ customerId, onClose, isAdmin }: { customerId: st
               {/* Stats row */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-lg border p-3 text-center">
-                  <p className="text-xs text-muted-foreground">Type</p>
-                  <div className="mt-1"><CustomerTypeBadge type={profile.customerType} /></div>
+                  <p className="text-xs text-muted-foreground">Tier</p>
+                  <div className="mt-1"><CustomerTypeBadge type={profile.tierStatus ?? profile.customerType} /></div>
                 </div>
                 <div className="rounded-lg border p-3 text-center">
-                  <p className="text-xs text-muted-foreground">Points</p>
-                  <p className="mt-1 text-xl font-bold text-amber-600">{profile.loyaltyPoints}</p>
+                  <p className="text-xs text-muted-foreground">Available Pts</p>
+                  <p className="mt-1 text-xl font-bold text-amber-600">{profile.currentPoints ?? profile.loyaltyPoints}</p>
                 </div>
                 <div className="rounded-lg border p-3 text-center">
                   <p className="text-xs text-muted-foreground">Total Spent</p>
@@ -207,13 +236,13 @@ function CustomerProfileModal({ customerId, onClose, isAdmin }: { customerId: st
               </div>
 
               {/* Loyalty discount available */}
-              {profile.loyaltyDiscount > 0 && (
+              {profile.availableDiscount > 0 && (
                 <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 flex items-center justify-between">
                   <div>
                     <p className="text-sm font-semibold text-amber-800">🎁 Loyalty discount available</p>
                     <p className="text-xs text-amber-700 mt-0.5">
-                      {profile.loyaltyPoints} pts → {fmt(profile.loyaltyDiscount)} off
-                      ({Math.floor(profile.loyaltyPoints / profile.config.redeemThreshold)} × {fmt(profile.config.redeemDiscount)})
+                      {profile.currentPoints} pts → {fmt(profile.availableDiscount)} off
+                      ({profile.redeemableBlocks} × ${profile.config?.redeemDiscount ?? 5})
                     </p>
                   </div>
                 </div>
@@ -221,20 +250,19 @@ function CustomerProfileModal({ customerId, onClose, isAdmin }: { customerId: st
 
               {/* Tier progress */}
               <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Tier Progress</p>
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Tier Progress (lifetime pts)</p>
                 {[
-                  { label: "⭐ Regular", threshold: profile.config.regularThreshold },
-                  { label: "🏆 Loyal",   threshold: profile.config.loyalThreshold },
-                  { label: "💎 VIP",     threshold: profile.config.vipThreshold },
+                  { label: "🥐 Pastry",  threshold: profile.config?.regularThreshold ?? 200 },
+                  { label: "👨‍🍳 Artisan", threshold: profile.config?.loyalThreshold  ?? 500 },
                 ].map(({ label, threshold }) => {
-                  const pct = Math.min(100, Math.round((profile.loyaltyPoints / threshold) * 100));
+                  const pct = Math.min(100, Math.round((profile.lifetimePoints / threshold) * 100));
                   return (
                     <div key={label} className="flex items-center gap-3">
-                      <span className="w-20 text-xs">{label}</span>
+                      <span className="w-24 text-xs">{label}</span>
                       <div className="flex-1 h-2 rounded-full bg-muted overflow-hidden">
                         <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${pct}%` }} />
                       </div>
-                      <span className="text-xs text-muted-foreground w-16 text-right">{profile.loyaltyPoints}/{threshold}</span>
+                      <span className="text-xs text-muted-foreground w-20 text-right">{profile.lifetimePoints}/{threshold}</span>
                     </div>
                   );
                 })}
@@ -427,9 +455,9 @@ export default function CustomersPage() {
         <p className="text-sm text-muted-foreground mt-1">Customer profiles, loyalty points and purchase history</p>
       </div>
 
-      {/* Loyalty config — admin only */}
+      {/* Loyalty config — admin only, collapsed by default */}
       {isAdmin && config && (
-        <LoyaltyConfigPanel config={config} onSaved={load} />
+        <CollapsibleLoyaltyConfig config={config} onSaved={load} />
       )}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

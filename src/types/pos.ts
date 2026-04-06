@@ -5,8 +5,11 @@ export interface Customer {
   name: string;
   phone: string;
   email?: string | null;
-  loyaltyPoints?: number;
-  customerType?: string;
+  currentPoints?: number;
+  lifetimePoints?: number;
+  tierStatus?: "DOUGH" | "PASTRY" | "ARTISAN";
+  loyaltyPoints?: number;       // alias for currentPoints (FE compat)
+  customerType?: string;        // alias for tierStatus (FE compat)
   loyaltyDiscount?: number;
   createdAt?: string;
 }
