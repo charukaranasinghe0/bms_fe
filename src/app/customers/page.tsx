@@ -327,9 +327,14 @@ function RegisterForm({ onRegistered }: { onRegistered?: () => void }) {
 
   const onSubmit = async (data: RegisterFields) => {
     try {
-      await api.post("/customers", { name: data.name.trim(), phone: data.phone.trim(), ...(data.email.trim() ? { email: data.email.trim() } : {}) });
-      toast.success(`${data.name} registered`);
-      setSuccess(data.name);
+      const name = data.name.trim() || undefined;
+      const payload: Record<string, string> = { phone: data.phone.trim() };
+      if (name) payload.name = name;
+      if (data.email.trim()) payload.email = data.email.trim();
+      await api.post("/customers", payload);
+      const label = name ?? data.phone.trim();
+      toast.success(`${label} registered`);
+      setSuccess(label);
       onRegistered?.();
     } catch (err) { toast.error(apiErr(err)); }
   };
@@ -348,9 +353,8 @@ function RegisterForm({ onRegistered }: { onRegistered?: () => void }) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-3">
       <div>
-        <label className="text-sm font-medium">Full Name *</label>
-        <Input {...register("name", { required: "Required" })} placeholder="Sarah Ahmed" className="mt-1" />
-        <FieldError msg={errors.name?.message} />
+        <label className="text-sm font-medium">Full Name <span className="text-xs text-muted-foreground">(optional)</span></label>
+        <Input {...register("name")} placeholder="Sarah Ahmed" className="mt-1" />
       </div>
       <div>
         <label className="text-sm font-medium">Phone *</label>
