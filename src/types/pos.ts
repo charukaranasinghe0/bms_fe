@@ -27,6 +27,8 @@ export interface Product {
   imageUrl?: string | null;
   requiresCooking?: boolean;
   cookCategory?: CookCategory | null;
+  categoryId?: string | null;
+  category?: { id: string; name: string } | null;
   createdAt?: string;
   updatedAt?: string;
 }

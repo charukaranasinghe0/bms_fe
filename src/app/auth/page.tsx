@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
+import { BakeryLogoIcon } from "@/components/icons/NavIcons";
 
 interface LoginForm {
   username: string;
@@ -52,8 +53,8 @@ export default function AuthPage() {
     <div className="flex min-h-screen items-center justify-center bg-muted/30">
       <Card className="w-full max-w-sm shadow-lg">
         <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-2xl">
-            🥐
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100">
+            <BakeryLogoIcon className="h-10 w-10" />
           </div>
           <CardTitle className="text-xl">Bakery POS</CardTitle>
           <CardDescription>Sign in to your account</CardDescription>
@@ -65,6 +66,7 @@ export default function AuthPage() {
               <Input
                 {...register("username", { required: "Username is required" })}
                 placeholder="cashier"
+                autoComplete="username"
                 autoFocus
               />
               {errors.username && <p className="text-xs text-destructive">{errors.username.message}</p>}
@@ -76,6 +78,7 @@ export default function AuthPage() {
                 type="password"
                 {...register("password", { required: "Password is required", minLength: { value: 4, message: "Min 4 characters" } })}
                 placeholder="••••••••"
+                autoComplete="current-password"
               />
               {errors.password && <p className="text-xs text-destructive">{errors.password.message}</p>}
             </div>

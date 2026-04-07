@@ -6,7 +6,7 @@ import { useKitchenSocket } from "@/hooks/useKitchenSocket";
 import type { ChefOrderPending } from "@/types/pos";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/Spinner";
 import { toast } from "sonner";
 
@@ -79,65 +79,65 @@ export function ChefOrdersPanel({ onChefAvailable }: { onChefAvailable?: () => v
   if (totalCount === 0 && !loading) return null;
 
   return (
-    <Card className="flex-shrink-0 border-amber-200 bg-amber-50">
-      <CardHeader className="py-1.5 px-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-xs text-amber-800 uppercase tracking-wide">
-            Kitchen Queue
-            {totalCount > 0 && (
-              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-xs font-bold text-white">
-                {totalCount}
-              </span>
-            )}
-          </CardTitle>
-          <Button variant="ghost" size="sm" onClick={fetchAll} disabled={loading}
-            className="h-6 w-6 p-0 text-xs text-amber-600 hover:text-amber-800">
-            {loading ? <Spinner className="h-3 w-3" /> : "↻"}
-          </Button>
+    <Card className="shrink-0 border-amber-200 bg-amber-50 flex flex-col h-full overflow-hidden">
+      {/* Compact header — single line, minimal height */}
+      <div className="flex items-center justify-between px-3 py-1">
+        <div className="flex items-center gap-1.5">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-amber-800">Kitchen Queue</span>
+          {totalCount > 0 && (
+            <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-white leading-none">
+              {totalCount}
+            </span>
+          )}
         </div>
-      </CardHeader>
+        <button onClick={fetchAll} disabled={loading}
+          className="text-amber-500 hover:text-amber-700 transition-colors disabled:opacity-50">
+          {loading ? <Spinner className="h-2.5 w-2.5" /> : <span className="text-xs">↻</span>}
+        </button>
+      </div>
 
-      <CardContent className="space-y-1.5 pt-0 pb-2 px-3 overflow-y-auto max-h-32">
+      {/* Items — ultra-compact rows */}
+      <div className="overflow-y-auto flex-1 px-2 py-1 space-y-0.5">
         {ready.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-green-700">
+          <>
+            <p className="text-[9px] font-bold uppercase tracking-wider text-green-700 px-1 pt-0.5">
               ✓ Ready ({ready.length})
             </p>
             {ready.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-2 rounded border border-green-300 bg-white px-2 py-1">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold text-green-900">
-                    {item.product.name} <span className="font-normal text-green-700">×{item.orderItem.quantity}</span>
-                    <span className="ml-1 text-green-600">· {item.order.customer.name}</span>
-                  </p>
+              <div key={item.id} className="flex items-center gap-1.5 rounded border border-green-200 bg-white px-2 py-0.5">
+                <div className="min-w-0 flex-1 leading-tight">
+                  <span className="text-[11px] font-semibold text-zinc-900">{item.product.name}</span>
+                  <span className="text-[10px] text-zinc-400"> ×{item.orderItem.quantity}</span>
+                  <span className="text-[10px] text-zinc-400"> · {item.order.customer.name}</span>
                 </div>
                 <Button size="sm" onClick={() => handleAcknowledge(item.id)}
                   disabled={acknowledging === item.id}
-                  className="h-6 text-xs bg-green-600 hover:bg-green-700 text-white px-2">
-                  {acknowledging === item.id ? <Spinner className="h-3 w-3" /> : "✓ Done"}
+                  className="h-5 shrink-0 text-[10px] bg-green-600 hover:bg-green-700 text-white px-1.5 py-0">
+                  {acknowledging === item.id ? <Spinner className="h-2.5 w-2.5" /> : "✓"}
                 </Button>
               </div>
             ))}
-          </div>
+          </>
         )}
 
         {cooking.length > 0 && (
-          <div className="space-y-1">
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">
+          <>
+            <p className="text-[9px] font-bold uppercase tracking-wider text-amber-700 px-1 pt-0.5">
               🍳 Cooking ({cooking.length})
             </p>
             {cooking.map((item) => (
-              <div key={item.id} className="flex items-center justify-between gap-2 rounded border border-amber-200 bg-white px-2 py-1">
-                <p className="truncate text-xs font-medium">
-                  {item.product.name} <span className="text-muted-foreground">×{item.orderItem.quantity}</span>
-                  <span className="ml-1 text-muted-foreground">· {item.order.customer.name}</span>
-                </p>
-                <Badge variant="secondary" className="text-xs h-5">Cooking</Badge>
+              <div key={item.id} className="flex items-center gap-1.5 rounded border border-amber-200 bg-white px-2 py-0.5">
+                <div className="min-w-0 flex-1 leading-tight">
+                  <span className="text-[11px] font-medium text-zinc-900">{item.product.name}</span>
+                  <span className="text-[10px] text-zinc-400"> ×{item.orderItem.quantity}</span>
+                  <span className="text-[10px] text-zinc-400"> · {item.order.customer.name}</span>
+                </div>
+                <Badge variant="secondary" className="text-[9px] h-4 px-1 shrink-0">cooking</Badge>
               </div>
             ))}
-          </div>
+          </>
         )}
-      </CardContent>
+      </div>
     </Card>
   );
 }

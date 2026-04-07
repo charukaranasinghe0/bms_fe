@@ -1,6 +1,14 @@
 import api from "./axios";
 import type { Product, CookCategory } from "@/types/pos";
 
+export interface ProductCategory {
+  id: string;
+  name: string;
+  description?: string | null;
+  sortOrder: number;
+  isActive: boolean;
+}
+
 export interface CreateProductInput {
   name: string;
   description?: string;
@@ -12,6 +20,7 @@ export interface CreateProductInput {
   isAvailable?: boolean;
   requiresCooking?: boolean;
   cookCategory?: CookCategory | null;
+  categoryId?: string | null;
 }
 
 export interface UpdateProductInput {
@@ -25,11 +34,32 @@ export interface UpdateProductInput {
   isAvailable?: boolean;
   requiresCooking?: boolean;
   cookCategory?: CookCategory | null;
+  categoryId?: string | null;
 }
 
+export const categoriesApi = {
+  list: async (): Promise<ProductCategory[]> => {
+    const res = await api.get<{ success: boolean; data: ProductCategory[] }>("/products/categories");
+    return res.data.data ?? [];
+  },
+  create: async (input: { name: string; description?: string; sortOrder?: number }): Promise<ProductCategory> => {
+    const res = await api.post<{ success: boolean; data: ProductCategory }>("/products/categories", input);
+    return res.data.data;
+  },
+  update: async (id: string, input: Partial<{ name: string; description: string; sortOrder: number; isActive: boolean }>): Promise<ProductCategory> => {
+    const res = await api.patch<{ success: boolean; data: ProductCategory }>(`/products/categories/${id}`, input);
+    return res.data.data;
+  },
+  remove: async (id: string): Promise<void> => {
+    await api.delete(`/products/categories/${id}`);
+  },
+};
+
 export const productsApi = {
-  list: async (): Promise<{ success: boolean; data: Product[] }> => {
-    const res = await api.get<{ success: boolean; data: Product[] }>("/products");
+  list: async (categoryId?: string): Promise<{ success: boolean; data: Product[] }> => {
+    const res = await api.get<{ success: boolean; data: Product[] }>("/products", {
+      params: categoryId ? { categoryId } : undefined,
+    });
     return res.data;
   },
 
