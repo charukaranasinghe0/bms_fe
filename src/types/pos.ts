@@ -7,7 +7,7 @@ export interface Customer {
   email?: string | null;
   currentPoints?: number;
   lifetimePoints?: number;
-  tierStatus?: "DOUGH" | "PASTRY" | "ARTISAN";
+  tierStatus?: string;
   loyaltyPoints?: number;       // alias for currentPoints (FE compat)
   customerType?: string;        // alias for tierStatus (FE compat)
   loyaltyDiscount?: number;
