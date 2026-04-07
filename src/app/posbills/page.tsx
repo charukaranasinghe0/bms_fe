@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { posApi } from "@/services/pos";
+import { categoriesApi, type ProductCategory } from "@/services/products";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
 import type { CartItem, Chef, Customer, Order, Product } from "@/types/pos";
 import { CustomerPanel } from "@/components/pos/CustomerPanel";
@@ -20,6 +21,8 @@ export default function PosBillsPage() {
 
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
   const [chefs, setChefs] = useState<Chef[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [discount, setDiscount] = useState(0);
@@ -36,10 +39,11 @@ export default function PosBillsPage() {
     if (!ready || !user) return;
     if (hasFetched.current) return;
     hasFetched.current = true;
-    Promise.all([posApi.getProducts(), posApi.getChefs()])
-      .then(([p, c]) => {
+    Promise.all([posApi.getProducts(), posApi.getChefs(), categoriesApi.list()])
+      .then(([p, c, cats]) => {
         setProducts(p ?? []);
         setChefs(c ?? []);
+        setCategories(cats.filter((cat) => cat.isActive));
       })
       .catch(() => setError("Failed to load products or chefs."))
       .finally(() => setLoadingProducts(false));
@@ -103,9 +107,11 @@ export default function PosBillsPage() {
     }
   };
 
-  const filteredProducts = products.filter((p) =>
-    p.name.toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredProducts = products.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(search.toLowerCase());
+    const matchesCategory = !activeCategoryId || p.categoryId === activeCategoryId;
+    return matchesSearch && matchesCategory;
+  });
 
   // Real-time product availability updates from inventory deductions
   useKitchenSocket({
@@ -148,9 +154,6 @@ export default function PosBillsPage() {
             onClear={() => setCustomer(null)}
           />
 
-          {/* Kitchen queue — capped height so it never squeezes the product grid */}
-          <ChefOrdersPanel onChefAvailable={() => posApi.getChefs().then((c) => setChefs(c ?? [])).catch(() => {})} />
-
           {error && (
             <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700">
               <span>{error}</span>
@@ -168,6 +171,35 @@ export default function PosBillsPage() {
             />
             <Badge variant="outline">{filteredProducts.length} items</Badge>
           </div>
+
+          {/* Category filter bar */}
+          {categories.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1 flex-shrink-0">
+              <button
+                onClick={() => setActiveCategoryId(null)}
+                className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+                  !activeCategoryId
+                    ? "bg-amber-500 text-white border-amber-500"
+                    : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                }`}
+              >
+                All
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategoryId(activeCategoryId === cat.id ? null : cat.id)}
+                  className={`whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold border transition-colors ${
+                    activeCategoryId === cat.id
+                      ? "bg-amber-500 text-white border-amber-500"
+                      : "border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50"
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="flex-1 overflow-y-auto">
             {loadingProducts ? (
@@ -224,20 +256,25 @@ export default function PosBillsPage() {
           </div>
         </div>
 
-        {/* Right: cart */}
-        <div className="w-80 flex-shrink-0 xl:w-96">
-          <CartPanel
-            cart={cart}
-            discount={discount}
-            paymentMethod={paymentMethod}
-            customer={customer}
-            submitting={submitting}
-            onQtyChange={changeQty}
-            onRemove={removeFromCart}
-            onDiscountChange={setDiscount}
-            onPaymentChange={setPaymentMethod}
-            onSubmit={handleSubmit}
-          />
+        {/* Right: cart + kitchen queue */}
+        <div className="w-80 xl:w-96 shrink-0 flex flex-col gap-3 overflow-hidden">
+          <div className="flex-1 min-h-0">
+            <CartPanel
+              cart={cart}
+              discount={discount}
+              paymentMethod={paymentMethod}
+              customer={customer}
+              submitting={submitting}
+              onQtyChange={changeQty}
+              onRemove={removeFromCart}
+              onDiscountChange={setDiscount}
+              onPaymentChange={setPaymentMethod}
+              onSubmit={handleSubmit}
+            />
+          </div>
+          <div className="flex-[0_0_auto] min-h-0 max-h-[30%] flex flex-col overflow-hidden">
+            <ChefOrdersPanel onChefAvailable={() => posApi.getChefs().then((c) => setChefs(c ?? [])).catch(() => {})} />
+          </div>
         </div>
       </div>
 
