@@ -1,6 +1,7 @@
 "use client";
 
 import type { CartItem, Customer } from "@/types/pos";
+import type { Promotion } from "@/services/promotions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,6 +14,7 @@ interface Props {
   paymentMethod: "CASH" | "CARD";
   customer: Customer | null;
   submitting: boolean;
+  activePromotions?: Promotion[];
   onQtyChange: (productId: string, qty: number) => void;
   onRemove: (productId: string) => void;
   onDiscountChange: (v: number) => void;
@@ -20,15 +22,60 @@ interface Props {
   onSubmit: () => void;
 }
 
+interface AppliedPromo { name: string; discount: number }
+
+function calcPromotionDiscounts(
+  cart: CartItem[],
+  subtotal: number,
+  promotions: Promotion[],
+): AppliedPromo[] {
+  const now = Date.now();
+  const applied: AppliedPromo[] = [];
+
+  for (const promo of promotions) {
+    if (!promo.isActive) continue;
+    if (new Date(promo.startsAt).getTime() > now) continue;
+    if (new Date(promo.endsAt).getTime() < now) continue;
+    if (promo.minOrderAmount && subtotal < promo.minOrderAmount) continue;
+
+    let base = 0;
+    if (promo.scope === "ORDER") {
+      base = subtotal;
+    } else if (promo.scope === "PRODUCT") {
+      base = cart
+        .filter((i) => promo.productIds.includes(i.product.id))
+        .reduce((s, i) => s + i.product.price * i.quantity, 0);
+    } else if (promo.scope === "CATEGORY") {
+      base = cart
+        .filter((i) => i.product.cookCategory === promo.category)
+        .reduce((s, i) => s + i.product.price * i.quantity, 0);
+    }
+
+    if (base <= 0) continue;
+
+    const discountAmt =
+      promo.discountType === "PERCENTAGE"
+        ? parseFloat(((base * promo.discountValue) / 100).toFixed(2))
+        : parseFloat(Math.min(promo.discountValue, base).toFixed(2));
+
+    if (discountAmt > 0) applied.push({ name: promo.name, discount: discountAmt });
+  }
+
+  return applied;
+}
+
 export function CartPanel({
-  cart, discount, paymentMethod, customer, submitting,
+  cart, discount, paymentMethod, customer, submitting, activePromotions = [],
   onQtyChange, onRemove, onDiscountChange, onPaymentChange, onSubmit,
 }: Props) {
   const subtotal = cart.reduce((s, i) => s + i.product.price * i.quantity, 0);
   const discountAmt = parseFloat(((subtotal * discount) / 100).toFixed(2));
   const loyaltyDiscount = customer?.loyaltyDiscount ?? 0;
-  // Note: promotion discounts are calculated server-side; show estimated total
-  const estimatedTotal = parseFloat(Math.max(0, subtotal - discountAmt - loyaltyDiscount).toFixed(2));
+  const appliedPromos = calcPromotionDiscounts(cart, subtotal, activePromotions);
+  const totalPromoDiscount = appliedPromos.reduce((s, p) => s + p.discount, 0);
+  const total = parseFloat(
+    Math.max(0, subtotal - discountAmt - loyaltyDiscount - totalPromoDiscount).toFixed(2),
+  );
   const canSubmit = !!(customer && cart.length > 0 && !submitting);
 
   return (
@@ -57,17 +104,9 @@ export function CartPanel({
                   )}
                 </div>
                 <div className="flex items-center gap-1">
-                  <Button
-                    variant="outline"
-                    size="icon-xs"
-                    onClick={() => onQtyChange(item.product.id, item.quantity - 1)}
-                  >−</Button>
+                  <Button variant="outline" size="icon-xs" onClick={() => onQtyChange(item.product.id, item.quantity - 1)}>−</Button>
                   <span className="w-6 text-center text-sm font-semibold">{item.quantity}</span>
-                  <Button
-                    variant="outline"
-                    size="icon-xs"
-                    onClick={() => onQtyChange(item.product.id, item.quantity + 1)}
-                  >+</Button>
+                  <Button variant="outline" size="icon-xs" onClick={() => onQtyChange(item.product.id, item.quantity + 1)}>+</Button>
                 </div>
                 <p className="w-14 text-right text-sm font-semibold">
                   {fmt(item.product.price * item.quantity)}
@@ -85,14 +124,11 @@ export function CartPanel({
 
       {/* Footer */}
       <div className="space-y-3 border-t px-4 py-3">
-        {/* Discount */}
+        {/* Manual discount */}
         <div className="flex items-center justify-between gap-3">
           <label className="text-sm text-muted-foreground">Discount (%)</label>
           <Input
-            type="number"
-            min={0}
-            max={100}
-            value={discount}
+            type="number" min={0} max={100} value={discount}
             onChange={(e) => onDiscountChange(Math.min(100, Math.max(0, Number(e.target.value))))}
             className="w-20 text-right"
           />
@@ -127,9 +163,14 @@ export function CartPanel({
               <span>🎁 Loyalty reward</span><span>−{fmt(loyaltyDiscount)}</span>
             </div>
           )}
+          {appliedPromos.map((p) => (
+            <div key={p.name} className="flex justify-between text-purple-600">
+              <span>🏷 {p.name}</span><span>−{fmt(p.discount)}</span>
+            </div>
+          ))}
           <div className="flex justify-between border-t pt-1 font-bold">
-            <span>Total <span className="text-xs font-normal text-muted-foreground">(excl. promotions)</span></span>
-            <span className="text-amber-600">{fmt(estimatedTotal)}</span>
+            <span>Total</span>
+            <span className="text-amber-600">{fmt(total)}</span>
           </div>
         </div>
 
@@ -142,7 +183,7 @@ export function CartPanel({
           {submitting ? (
             <><Spinner className="h-4 w-4 mr-2" /> Processing...</>
           ) : (
-            `Place Order · ${fmt(estimatedTotal)}`
+            `Place Order · ${fmt(total)}`
           )}
         </Button>
 

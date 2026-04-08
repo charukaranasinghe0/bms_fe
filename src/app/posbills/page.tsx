@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { OrderSuccessModal } from "./OrderSuccessModal";
 import { useKitchenSocket } from "@/hooks/useKitchenSocket";
 import { customerProfileApi } from "@/services/customerProfile";
+import { promotionsApi, type Promotion } from "@/services/promotions";
 
 export default function PosBillsPage() {
   const { user, ready } = useRequireAuth();
@@ -23,6 +24,7 @@ export default function PosBillsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [activeCategoryId, setActiveCategoryId] = useState<string | null>(null);
+  const [activePromotions, setActivePromotions] = useState<Promotion[]>([]);
   const [chefs, setChefs] = useState<Chef[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
   const [discount, setDiscount] = useState(0);
@@ -39,11 +41,12 @@ export default function PosBillsPage() {
     if (!ready || !user) return;
     if (hasFetched.current) return;
     hasFetched.current = true;
-    Promise.all([posApi.getProducts(), posApi.getChefs(), categoriesApi.list()])
-      .then(([p, c, cats]) => {
+    Promise.all([posApi.getProducts(), posApi.getChefs(), categoriesApi.list(), promotionsApi.list(true)])
+      .then(([p, c, cats, promos]) => {
         setProducts(p ?? []);
         setChefs(c ?? []);
         setCategories(cats.filter((cat) => cat.isActive));
+        setActivePromotions(promos);
       })
       .catch(() => setError("Failed to load products or chefs."))
       .finally(() => setLoadingProducts(false));
@@ -265,6 +268,7 @@ export default function PosBillsPage() {
               paymentMethod={paymentMethod}
               customer={customer}
               submitting={submitting}
+              activePromotions={activePromotions}
               onQtyChange={changeQty}
               onRemove={removeFromCart}
               onDiscountChange={setDiscount}
