@@ -26,11 +26,10 @@ export function CartPanel({
 }: Props) {
   const subtotal = cart.reduce((s, i) => s + i.product.price * i.quantity, 0);
   const discountAmt = parseFloat(((subtotal * discount) / 100).toFixed(2));
-  const total = parseFloat((subtotal - discountAmt).toFixed(2));
-  const canSubmit = !!(customer && cart.length > 0 && !submitting);
-
-  // Loyalty discount available for this customer
   const loyaltyDiscount = customer?.loyaltyDiscount ?? 0;
+  // Note: promotion discounts are calculated server-side; show estimated total
+  const estimatedTotal = parseFloat(Math.max(0, subtotal - discountAmt - loyaltyDiscount).toFixed(2));
+  const canSubmit = !!(customer && cart.length > 0 && !submitting);
 
   return (
     <Card className="flex h-full flex-col">
@@ -129,8 +128,8 @@ export function CartPanel({
             </div>
           )}
           <div className="flex justify-between border-t pt-1 font-bold">
-            <span>Total</span>
-            <span className="text-amber-600">{fmt(Math.max(0, total - loyaltyDiscount))}</span>
+            <span>Total <span className="text-xs font-normal text-muted-foreground">(excl. promotions)</span></span>
+            <span className="text-amber-600">{fmt(estimatedTotal)}</span>
           </div>
         </div>
 
@@ -143,7 +142,7 @@ export function CartPanel({
           {submitting ? (
             <><Spinner className="h-4 w-4 mr-2" /> Processing...</>
           ) : (
-            `Place Order · ${fmt(Math.max(0, total - loyaltyDiscount))}`
+            `Place Order · ${fmt(estimatedTotal)}`
           )}
         </Button>
 
