@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { posApi } from "@/services/pos";
 import { categoriesApi, type ProductCategory } from "@/services/products";
 import { useRequireAuth } from "@/hooks/useRequireAuth";
@@ -34,22 +34,20 @@ export default function PosBillsPage() {
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
   const [search, setSearch] = useState("");
   const [loadingProducts, setLoadingProducts] = useState(true);
-  const hasFetched = useRef(false);
-
-
   useEffect(() => {
     if (!ready || !user) return;
-    if (hasFetched.current) return;
-    hasFetched.current = true;
+    let cancelled = false;
     Promise.all([posApi.getProducts(), posApi.getChefs(), categoriesApi.list(), promotionsApi.list(true)])
       .then(([p, c, cats, promos]) => {
+        if (cancelled) return;
         setProducts(p ?? []);
         setChefs(c ?? []);
         setCategories(cats.filter((cat) => cat.isActive));
         setActivePromotions(promos);
       })
-      .catch(() => setError("Failed to load products or chefs."))
-      .finally(() => setLoadingProducts(false));
+      .catch(() => { if (!cancelled) setError("Failed to load products or chefs."); })
+      .finally(() => { if (!cancelled) setLoadingProducts(false); });
+    return () => { cancelled = true; };
   }, [ready, user]);
 
   const addToCart = useCallback((product: Product, chefId?: string, chefName?: string) => {
